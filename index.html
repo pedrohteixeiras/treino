@@ -131,6 +131,13 @@ input.err{border-color:var(--bad)!important;color:var(--bad)!important;backgroun
 .tbl td{padding:7px 0;border-top:1px solid var(--line)}.tbl td:last-child{text-align:right}
 select.full{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:var(--surface);color:var(--ink)}
+dialog{max-height:92vh;overflow:auto}
+.edrow{border-top:1px solid var(--line);padding:8px 0}
+.edrow:first-child{border-top:0}
+.edrow b{display:block;font:700 17px/1.2 "Barlow Condensed",sans-serif;margin-bottom:6px}
+.edrow .edin{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.edrow input{width:48px;padding:8px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:center}
+.edrow input.edc{width:70px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .dlg{padding:18px}
 .dlg h2{margin:0 0 12px;font:800 26px/1 "Barlow Condensed",sans-serif}
@@ -253,6 +260,7 @@ details.tips li{margin:6px 0}
   <div class="field" id="ciHoraBox" hidden><label>Horário</label><div id="ciHora" class="cond" style="font-size:20px"></div></div>
   <div class="field"><label>Séries feitas</label><div id="ciSeries" class="cond" style="font-size:24px"></div></div>
   <div class="field"><label>Como foi o treino</label><div class="notas" id="ciNota"></div></div>
+  <div class="field" id="ciExBox" hidden><label>Cargas (kg) e repetições</label><div id="ciEx"></div></div>
   <div class="field"><label for="ciObs">Observação (opcional)</label><textarea id="ciObs" rows="2" maxlength="200"></textarea></div>
   <div class="acts"><button type="button" class="btn" id="ciCancel">Cancelar</button><button type="submit" class="btn dark" id="ciSave">Salvar check-in</button></div>
 </form></dialog>
@@ -677,7 +685,7 @@ function paintNota(){ notaBox.querySelectorAll("button").forEach(b=>b.setAttribu
 function paintFicha(){ document.querySelectorAll("[data-cf]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.cf===ciF)); }
 document.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{ ciF=b.dataset.cf; paintFicha(); if(!editId){ const s=seriesInfo(ciF); $("ciSeries").textContent=`${s.ok} de ${s.tot}`; } });
 $("concluir").onclick=()=>{
-  editId=null; ciF=S.ficha; ciNota=4; $("dlgTitle").textContent="Concluir treino";
+  editId=null; ciF=S.ficha; ciNota=4; $("dlgTitle").textContent="Concluir treino"; $("ciExBox").hidden=true; $("ciEx").innerHTML="";
   $("ciData").value=hoje(); $("ciObs").value="";
   const s=seriesInfo(ciF); $("ciSeries").textContent=`${s.ok} de ${s.tot}`;
   if(S.sessao){ ciF=S.sessao.ficha; const s2=seriesInfo(ciF); $("ciSeries").textContent=`${s2.ok} de ${s2.tot}`; }
@@ -690,7 +698,34 @@ function editCheckin(id){
   editId=id; ciF=c.ficha; ciNota=c.nota||4; $("dlgTitle").textContent="Editar check-in";
   $("ciData").value=c.date; $("ciObs").value=c.obs||""; $("ciSeries").textContent=`${c.feitas} de ${c.total}`;
   $("ciHoraBox").hidden=!c.inicio; if(c.inicio) $("ciHora").textContent=`${hm(c.inicio)} até ${hm(c.fim)} · ${durTxt(c.duracao)}`;
+  montarEdicao(c);
   paintFicha(); paintNota(); $("dlg").showModal();
+}
+// edição de cargas e repetições de um check-in já salvo
+function montarEdicao(c){
+  const box=$("ciEx"); box.innerHTML="";
+  const ids=[...new Set([...Object.keys(c.cargas||{}),...Object.keys(c.reps||{})])].filter(id=>EX[id]);
+  const ordem=[...exIds("A"),...exIds("B")];
+  ids.sort((a,b)=>{ const ia=ordem.indexOf(a), ib=ordem.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib); });
+  $("ciExBox").hidden=!ids.length;
+  ids.forEach(id=>{
+    const reps=(c.reps&&Array.isArray(c.reps[id]))?c.reps[id]:[], n=Math.max(reps.length,3), carga=c.cargas?c.cargas[id]:null;
+    const r=el("div",{class:"edrow","data-id":id},`<b>${esc(EX[id][0])}</b><div class="edin">
+      <input class="edc" inputmode="decimal" aria-label="Carga de ${esc(EX[id][0])}" value="${carga!=null?esc(kg(carga)):""}" placeholder="kg"><span class="muted">kg</span>
+      ${Array.from({length:n},(_,k)=>`<input class="edr" inputmode="numeric" aria-label="Série ${k+1} de ${esc(EX[id][0])}" value="${reps[k]!=null?esc(reps[k]):""}" placeholder="–">`).join("")}</div>`);
+    box.appendChild(r);
+  });
+}
+function lerEdicao(){
+  const cargas={}, reps={}; let erro=false;
+  document.querySelectorAll("#ciEx .edrow").forEach(r=>{
+    const id=r.dataset.id, ci=r.querySelector(".edc"), v=ci.value.trim();
+    const bad=v && !cargaOk(v); ci.classList.toggle("err",!!bad); if(bad) erro=true; else if(v) cargas[id]=num(v);
+    const arr=[...r.querySelectorAll(".edr")].map(x=>{ const t=x.value.trim(), b=t && !repOk(t); x.classList.toggle("err",!!b); if(b) erro=true; return t&&!b?+t:null; });
+    while(arr.length && arr[arr.length-1]===null) arr.pop();
+    if(arr.length) reps[id]=arr;
+  });
+  return {erro,cargas,reps};
 }
 $("ciCancel").onclick=()=>$("dlg").close();
 $("ciForm").addEventListener("submit",e=>{
@@ -698,6 +733,19 @@ $("ciForm").addEventListener("submit",e=>{
   const date=$("ciData").value||hoje(), obs=$("ciObs").value.trim();
   if(editId){
     const c=S.checkins.find(x=>x.id===editId);
+    const ed=lerEdicao();
+    if(ed.erro){ alert(`Corrija os campos em vermelho: carga de 0 a ${CARGA_MAX} kg e repetições inteiras de 0 a ${REP_MAX}.`); return; }
+    // só altera o exercício que realmente mudou; o resto fica exatamente como estava
+    const semNullFinal=a=>{ a=Array.isArray(a)?a.slice():[]; while(a.length && a[a.length-1]==null) a.pop(); return a; };
+    let mudou=false;
+    document.querySelectorAll("#ciEx .edrow").forEach(r=>{
+      const id=r.dataset.id;
+      const cAnt=c.cargas&&c.cargas[id]!=null?num(c.cargas[id]):null, cNova=ed.cargas[id]??null;
+      if(cAnt!==cNova){ mudou=true; c.cargas=c.cargas||{}; if(cNova===null) delete c.cargas[id]; else c.cargas[id]=cNova; }
+      const rAnt=semNullFinal(c.reps&&c.reps[id]).map(x=>x==null?null:num(x)), rNova=ed.reps[id]||[];
+      if(JSON.stringify(rAnt)!==JSON.stringify(rNova)){ mudou=true; c.reps=c.reps||{}; if(rNova.length) c.reps[id]=rNova; else delete c.reps[id]; }
+    });
+    if(mudou) c.editado=Date.now();
     Object.assign(c,{date,ficha:ciF,nota:ciNota,obs}); save(); $("dlg").close(); toast("Check-in atualizado");
     renderTopo(); renderSemana(); return;
   }
