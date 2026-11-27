@@ -257,7 +257,8 @@ details.tips li{margin:6px 0}
   <h2 id="dlgTitle">Check-in</h2>
   <div class="field"><label for="ciData">Data</label><input type="date" id="ciData" required></div>
   <div class="field"><label>Ficha</label><div class="seg" id="ciFicha"><button type="button" data-cf="A">Ficha A</button><button type="button" data-cf="B">Ficha B</button></div></div>
-  <div class="field" id="ciHoraBox" hidden><label>Horário</label><div id="ciHora" class="cond" style="font-size:20px"></div></div>
+  <div class="field" id="ciHoraBox" hidden><label>Horário</label><div id="ciHora" class="cond" style="font-size:20px"></div>
+    <label id="ciSemHoraLbl" hidden style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;color:var(--warn-ink);background:var(--warn-bg);padding:8px 10px;border-radius:9px;font-size:14px;font-weight:600"><input type="checkbox" id="ciSemHora" style="width:20px;height:20px;margin:0"><span id="ciSemHoraTxt"></span></label></div>
   <div class="field"><label>Séries feitas</label><div id="ciSeries" class="cond" style="font-size:24px"></div></div>
   <div class="field"><label>Como foi o treino</label><div class="notas" id="ciNota"></div></div>
   <div class="field" id="ciExBox" hidden><label>Cargas (kg) e repetições</label><div id="ciEx"></div></div>
@@ -660,6 +661,7 @@ $("reset").onclick=()=>{ if(confirm("Zerar as séries marcadas desta ficha?")){ 
 
 // ================= INÍCIO DO TREINO =================
 const hm = ts => { const d=new Date(ts); return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+const SESSAO_MAX_H = 3; // "Iniciar treino" aberto há mais que isso = provavelmente esquecido
 // durações acima de 5 h são de treino esquecido aberto: não são reais
 const durTxt = m => (typeof m==="number" && m>=0 && m<=300) ? `${m} min` : "duração desconhecida";
 const dur = ms => { const s=Math.max(0,Math.floor(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h?`${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`:`${m}:${String(x).padStart(2,"0")}`; };
@@ -691,12 +693,17 @@ $("concluir").onclick=()=>{
   if(S.sessao){ ciF=S.sessao.ficha; const s2=seriesInfo(ciF); $("ciSeries").textContent=`${s2.ok} de ${s2.tot}`; }
   $("ciHoraBox").hidden=!S.sessao;
   if(S.sessao) $("ciHora").textContent=`${hm(S.sessao.inicio)} até ${hm(Date.now())} · ${Math.round((Date.now()-S.sessao.inicio)/60000)} min`;
+  // treino esquecido aberto (mais de 3 h): pergunta se a duração está certa
+  const aberto = S.sessao ? Date.now()-S.sessao.inicio : 0, esquecido = aberto > SESSAO_MAX_H*3600e3;
+  $("ciSemHoraLbl").hidden=!esquecido; $("ciSemHora").checked=esquecido;
+  if(esquecido){ const h=Math.floor(aberto/3600e3); $("ciSemHoraTxt").textContent=`O treino ficou aberto por ${h>=48?Math.floor(h/24)+" dias":h+" h"} (você deve ter esquecido de concluir). Salvar sem horário?`; }
   paintFicha(); paintNota(); $("dlg").showModal();
 };
 function editCheckin(id){
   const c=S.checkins.find(x=>x.id===id); if(!c) return;
   editId=id; ciF=c.ficha; ciNota=c.nota||4; $("dlgTitle").textContent="Editar check-in";
   $("ciData").value=c.date; $("ciObs").value=c.obs||""; $("ciSeries").textContent=`${c.feitas} de ${c.total}`;
+  $("ciSemHoraLbl").hidden=true;
   $("ciHoraBox").hidden=!c.inicio; if(c.inicio) $("ciHora").textContent=`${hm(c.inicio)} até ${hm(c.fim)} · ${durTxt(c.duracao)}`;
   montarEdicao(c);
   paintFicha(); paintNota(); $("dlg").showModal();
@@ -754,7 +761,10 @@ $("ciForm").addEventListener("submit",e=>{
   exIds(ciF).forEach(id=>{ const v=num(S.loads[id]); if(v!==null) cargas[id]=v; const n=(S.notas[id]||"").trim(); if(n) notas[id]=n; });
   FICHAS[ciF].forEach((p,i)=>p.forEach(([id,,,n],j)=>{ const arr=[]; for(let k=0;k<n;k++){ const x=(S.reps[ciF]||{})[`${i}${j}-${k}`]; arr.push(x?num(x):null); } if(arr.some(x=>x!==null)) reps[id]=arr; }));
   const ci={id:Date.now().toString(36),ts:Date.now(),date,ficha:ciF,feitas:s.ok,total:s.tot,nota:ciNota,obs,cargas,notas,reps,ciclo:S.ciclo.n};
-  if(S.sessao){ ci.inicio=S.sessao.inicio; ci.fim=Date.now(); ci.duracao=Math.round((ci.fim-ci.inicio)/60000); S.sessao=null; }
+  if(S.sessao){
+    if(!($("ciSemHora").checked && !$("ciSemHoraLbl").hidden)){ ci.inicio=S.sessao.inicio; ci.fim=Date.now(); ci.duracao=Math.round((ci.fim-ci.inicio)/60000); }
+    S.sessao=null;
+  }
   S.checkins.push(ci);
   S.done[ciF]={}; S.reps[ciF]={}; S.ficha=ciF==="A"?"B":"A"; save(); $("dlg").close(); toast("Check-in salvo");
   if(S.v<2 && cicloCount()>=CICLO_MAX){
