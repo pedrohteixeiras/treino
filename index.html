@@ -157,6 +157,7 @@ details.tips li{margin:6px 0}
 
   <section id="tab-treino">
     <div id="cicloBanner"></div>
+    <div id="backupBanner"></div>
     <div class="card">
       <div class="next"><span class="muted">Próximo treino</span><b id="nextFicha">Ficha A</b></div>
       <div class="muted" style="margin-top:8px;font-size:14px" id="cicloTxt"></div>
@@ -207,9 +208,11 @@ details.tips li{margin:6px 0}
     <div id="weeks"></div>
     <h2 class="sec">Backup</h2>
     <div class="card">
-      <p class="muted" style="margin-top:0">Seus dados ficam só neste aparelho. Exporte um backup de vez em quando.</p>
+      <p class="muted" style="margin-top:0">Seus dados ficam só neste aparelho. Guarde um backup fora do celular pelo menos uma vez por semana.</p>
+      <p style="margin:0 0 10px;font-weight:600" id="backupInfo"></p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn dark" id="exportar">Exportar backup</button>
+        <button class="btn dark" id="compartilhar">Compartilhar backup</button>
+        <button class="btn" id="exportar">Exportar backup</button>
         <button class="btn" id="importar">Importar backup</button>
       </div>
       <div id="anteriorBox"></div>
@@ -591,6 +594,7 @@ function renderTopo(){
   $("cicloBar").classList.toggle("over", n>CICLO_MAX);
   $("cicloBar").querySelector("i").style.width=Math.min(100,n/CICLO_MAX*100)+"%";
   [$("cicloBanner"),$("cicloBanner2")].forEach(renderBanner);
+  renderBackupInfo();
 }
 function renderBanner(box){
   const n=cicloCount(); box.innerHTML="";
@@ -822,11 +826,32 @@ function chart(h){
 }
 
 // ================= BACKUP =================
-$("exportar").onclick=()=>{
-  const blob=new Blob([JSON.stringify({app:"treinoAB",versao:1,exportado:new Date().toISOString(),dados:S},null,2)],{type:"application/json"});
-  const a=el("a",{href:URL.createObjectURL(blob),download:`treino-backup-${hoje()}.json`}); document.body.appendChild(a); a.click(); a.remove();
-  toast("Backup exportado");
-};
+const KEY_ULTIMO_BACKUP = "treinoAB.v1.ultimoBackup", LEMBRETE_DIAS = 7;
+const backupTexto = () => JSON.stringify({app:"treinoAB",versao:1,exportado:new Date().toISOString(),dados:S},null,2);
+const backupNome = () => `treino-backup-${hoje()}.json`;
+function ultimoBackup(){ try{ return +localStorage.getItem(KEY_ULTIMO_BACKUP)||0; }catch(e){ return 0; } }
+function marcarBackup(){ try{ localStorage.setItem(KEY_ULTIMO_BACKUP, String(Date.now())); }catch(e){} renderBackupInfo(); }
+function diasDesdeBackup(){ const u=ultimoBackup(); return u ? Math.floor((Date.now()-u)/864e5) : null; }
+function exportarBackup(){ baixar(backupNome(), backupTexto()); marcarBackup(); toast("Backup exportado"); }
+async function compartilharBackup(){
+  const nome=backupNome(), texto=backupTexto();
+  let file=null; try{ file=new File([texto],nome,{type:"application/json"}); }catch(e){}
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],title:"Backup do treino"}); marcarBackup(); toast("Backup compartilhado"); }
+    catch(e){ if(e && e.name==="AbortError") return; exportarBackup(); }
+  }else exportarBackup();
+}
+function renderBackupInfo(){
+  const d=diasDesdeBackup();
+  const txt = d===null ? "Nenhum backup feito neste aparelho ainda." : d===0 ? "Último backup: hoje." : `Último backup: há ${d} ${d===1?"dia":"dias"}.`;
+  if($("backupInfo")) $("backupInfo").textContent=txt;
+  const box=$("backupBanner"); if(!box) return; box.innerHTML="";
+  if(BLOQUEADO || !S.checkins.length || (d!==null && d<LEMBRETE_DIAS)) return;
+  const b=el("div",{class:"banner"},`💾 ${d===null?"Você ainda não fez backup neste aparelho.":`Seu último backup foi há ${d} dias.`} Guarde uma cópia fora do celular (Drive, WhatsApp, e-mail).<div class="acts"><button class="btn dark">Compartilhar backup</button></div>`);
+  b.querySelector("button").onclick=compartilharBackup; box.appendChild(b);
+}
+$("exportar").onclick=exportarBackup;
+$("compartilhar").onclick=compartilharBackup;
 $("importar").onclick=()=>$("fileIn").click();
 $("fileIn").onchange=async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f) return;
@@ -837,7 +862,7 @@ $("fileIn").onchange=async e=>{
     let atual=null; try{ atual=localStorage.getItem(KEY); }catch(_){}
     guardarAnterior("importacao", atual);
     S=Object.assign(fresh(),d); if(!d.v) S.v=1; atualizarTudo();
-    BLOQUEADO=false; save(); renderFalha(); renderTreino(); renderStart(); renderSemana(); toast("Backup importado. Dá para desfazer em Backup.");
+    BLOQUEADO=false; save(); renderFalha(); renderTreino(); renderStart(); renderSemana(); renderBackupInfo(); toast("Backup importado. Dá para desfazer em Backup.");
   }catch(err){ alert("Esse arquivo não é um backup válido do app."); }
 };
 function renderAnterior(){
@@ -888,7 +913,9 @@ function renderFalha(){
 }
 
 // ================= INÍCIO =================
-renderFalha(); renderTreino(); renderStart();
+renderFalha(); renderTreino(); renderStart(); renderBackupInfo();
+// pede ao navegador para não apagar os dados do app quando faltar espaço
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(()=>{}); }catch(e){}
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body>
