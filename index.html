@@ -188,15 +188,17 @@ details.tips li{margin:6px 0}
     <details class="tips card">
       <summary>Como executar</summary>
       <ul>
-        <li><b>Superset:</b> exercício a, descanso 45–60 s, exercício b, descanso, repete.</li>
-        <li><b>Intensidade:</b> 0–2 repetições na reserva. Nos pesados (leg press, hack, supino), deixe 1–2.</li>
+        <li><b>Superset:</b> faça o exercício a e, logo em seguida, o b. Aí descanse 50 s (40 s no superset 6) e repita. O cronômetro começa sozinho quando você anota a série do exercício b.</li>
+        <li><b>Intensidade:</b> pare com 0–2 repetições na reserva. No supino com barra, sempre 1–2 na reserva e com as travas de segurança.</li>
+        <li><b>Técnicas:</b> rest-pause só na última série das máquinas e polias marcadas com 🔥. Isometria nas panturrilhas e na remada (⏸️).</li>
         <li><b>Progressão:</b> anote as repetições de cada série. Ao subir a carga, mantenha por pelo menos 2 treinos. Fechou todas as séries no topo da faixa de novo, o app avisa para subir: +2 kg de cada lado nas anilhas, o próximo halter ou o próximo peso da máquina.</li>
-        <li><b>Leg press:</b> pés altos e afastados. Desça fundo sem o quadril descolar do banco.</li>
-        <li><b>Stiff:</b> quadril para trás, coluna neutra, halteres rentes às coxas.</li>
-        <li><b>Ponte:</b> toalha sob o halter, empurre com os calcanhares, segure 1 s em cima.</li>
+        <li><b>Dor:</b> sentiu dor num exercício, toque em 🩹 <i>Senti dor</i>. O app não sugere subir a carga até você treinar sem dor.</li>
+        <li><b>Ajuste do aparelho:</b> anote no campo 🔧 o furo, o banco ou a placa. Fica salvo para os próximos treinos.</li>
+        <li><b>Leg press:</b> pés altos e afastados, desça fundo sem o quadril descolar do banco. Só suba a carga se o joelho estiver sem dor.</li>
+        <li><b>Stiff com barra:</b> quadril para trás, coluna neutra, barra rente às pernas.</li>
         <li><b>Sumô:</b> base afastada, pontas dos pés para fora, desça fundo.</li>
-        <li><b>Panturrilha:</b> desça até alongar bem e pause 1 s embaixo.</li>
-        <li><b>Frequência:</b> 4x/semana A-B-A-B. 3x/semana A-B-A e, na seguinte, B-A-B.</li>
+        <li><b>Panturrilha:</b> desça até alongar bem e pause embaixo. No step, a carga máxima é 20 kg: depois disso, aumente a pausa embaixo para 3 s.</li>
+        <li><b>Frequência:</b> 3x/semana alternando as fichas (A-B-A e, na semana seguinte, B-A-B). Na semana de 4 treinos, A-B-A-B. Até uns 55–60 min por treino.</li>
       </ul>
     </details>
   </section>
@@ -252,8 +254,8 @@ details.tips li{margin:6px 0}
     <div class="elapsed" id="elapsed" hidden>Treino<b id="elapsedT">0:00</b></div>
     <div class="clock" id="clock" aria-live="polite">0:00</div>
     <div class="tlabel" id="tlabel">Descanso</div>
-    <button class="btn" data-t="45">45 s</button>
-    <button class="btn" data-t="60">60 s</button>
+    <button class="btn" data-t="40">40 s</button>
+    <button class="btn" data-t="50">50 s</button>
     <button class="btn" id="stop">Parar</button>
   </div>
 </div>
@@ -406,7 +408,7 @@ const KEY = "treinoAB.v1";
 const hoje = () => { const d=new Date(); return iso(d); };
 function iso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function parse(s){ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
-function fresh(){ return {v:5,ficha:"A",done:{A:{},B:{}},reps:{A:{},B:{}},loads:Object.assign({},SUGESTAO_C2),checkins:[],meta:4,ciclo:{n:1,inicio:hoje()},ciclos:[],avisos:{},sessao:null,notas:{}}; }
+function fresh(){ return {v:5,ficha:"A",done:{A:{},B:{}},reps:{A:{},B:{}},loads:Object.assign({},SUGESTAO_C2),checkins:[],meta:3,ciclo:{n:1,inicio:hoje()},ciclos:[],avisos:{},sessao:null,notas:{}}; }
 // Passagem para o Ciclo 2 (fichas novas). Não apaga nenhum check-in, carga ou anotação antiga.
 function migrar(){
   if(S.v>=2) return;
@@ -537,7 +539,7 @@ function renderTreino(){
   FICHAS[S.ficha].forEach((pair,i)=>{
     const ss=el("section",{class:"ss"});
     ss.style.setProperty("--c",`var(--p${i+1})`);
-    ss.innerHTML=`<div class="plate" aria-hidden="true"></div><div class="body"><h3>Superset ${i+1}${i===5?" · descanso de 30–45 s":""}</h3></div>`;
+    ss.innerHTML=`<div class="plate" aria-hidden="true"></div><div class="body"><h3>Superset ${i+1}${i===5?" · descanso de 40 s":""}</h3></div>`;
     pair.forEach(([id,s,r,n],j)=>ss.querySelector(".body").appendChild(exBlock(id,s,r,n,i,j)));
     list.appendChild(ss);
   });
