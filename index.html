@@ -72,6 +72,10 @@ h2.sec{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:22px 0 8px}
 .notes summary b{color:var(--ink);font-weight:600}
 .notes textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px;margin-top:4px;resize:vertical}
 .tbl .nt{display:block;color:var(--muted);font-size:13px;white-space:pre-line}
+.ajuste{display:flex;align-items:center;gap:6px;margin-top:6px}
+.ajuste input{flex:1;min-width:0;padding:6px 8px;border:1px dashed var(--line);border-radius:8px;background:transparent;font-size:14px;font-weight:600}
+.ajuste input:placeholder-shown{font-weight:400}
+.ajuste input:not(:placeholder-shown){border-style:solid;background:var(--warn-bg);color:var(--warn-ink);border-color:transparent}
 .dica.tec{color:var(--ink);font-weight:600}
 .dica{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.35}
 .sets{display:flex;gap:8px}
@@ -451,6 +455,19 @@ function atualizarTudo(){
   atualizar23(); atualizar34();
   if(S.v<2 && S.checkins.filter(c=>c.ciclo===S.ciclo.n).length>=CICLO_MAX) migrar();
   atualizar45();
+  completarCampos();
+}
+// campos novos que só acrescentam (rodam sempre, mas só preenchem o que não existe)
+// ajustes do aparelho: pré-preenchidos a partir das anotações (as anotações continuam intactas)
+const AJUSTES_INICIAIS = {
+  facepull:"Furo 7 · rest-pause no furo 8",
+  frances:"Furo 13",
+  desenv:"Furo 6",
+  supincbarra:"Banco no 5",
+  flexora:"Se for a mesa flexora: placa 10 (50 kg) · encosto com 2 furos aparecendo"
+};
+function completarCampos(){
+  if(!S.ajustes || typeof S.ajustes!=="object" || Array.isArray(S.ajustes)) S.ajustes=Object.assign({},AJUSTES_INICIAIS);
 }
 // Cópia interna de segurança: guarda o estado anterior antes de importar backup ou atualizar a versão dos dados.
 const KEY_ANTERIOR = "treinoAB.v1.anterior";
@@ -527,6 +544,7 @@ function exBlock(id,s,r,n,i,j){
   const [nome,yt,vert]=EX[id], d=el("div",{class:"ex"});
   const last=lastLoad(id);
   d.innerHTML=`<div class="ex-head"><h4 class="ex-name">${i+1}${j?"b":"a"}. ${esc(nome)}</h4><span class="ex-sets">${s} × ${r}</span></div>
+   <label class="ajuste"><span aria-hidden="true">🔧</span><input maxlength="80" placeholder="Ajuste do aparelho (furo, banco, placa…)" aria-label="Ajuste do aparelho de ${esc(nome)}" value="${esc((S.ajustes||{})[id]||"")}"></label>
    ${DICA[id]?`<div class="dica">💡 ${esc(DICA[id])}</div>`:""}
    ${S.v>=2&&TEC[id]?`<div class="dica tec">${TEC_TXT[TEC[id]]}</div>`:""}
    <div class="alertbox"></div>
@@ -561,6 +579,8 @@ function exBlock(id,s,r,n,i,j){
   const paintNs=()=>{ const t=(S.notas[id]||"").trim(); ns.innerHTML=t?`📝 <b>${esc(t.split("\n")[0].slice(0,60))}</b>${t.length>60||t.includes("\n")?"…":""}`:"📝 Anotações (reps, ajustes do aparelho)"; };
   nt.value=S.notas[id]||""; paintNs();
   nt.addEventListener("input",()=>{ const v=nt.value; if(v.trim()) S.notas[id]=v; else delete S.notas[id]; save(); paintNs(); });
+  const aj=d.querySelector(".ajuste input");
+  aj.addEventListener("input",()=>{ S.ajustes=S.ajustes||{}; const v=aj.value.trim(); if(v) S.ajustes[id]=v; else delete S.ajustes[id]; save(); });
   const inp=d.querySelector(".load input");
   const avisoHalter=d.querySelector(".load .aviso");
   const paintHalter=()=>{ avisoHalter.hidden=!halterInexistente(id,inp.value); };
@@ -957,7 +977,7 @@ function validarBackup(d){
   if(!obj(d)) return "conteúdo não é um objeto";
   if(!Array.isArray(d.checkins)) return "lista de check-ins ausente";
   if(!numOk(d.v) || !numOk(d.meta)) return "versão ou meta inválida";
-  for(const k of ["loads","notas","done","reps","avisos","notasCiclo1"]) if(d[k]!=null && !obj(d[k])) return `campo "${k}" inválido`;
+  for(const k of ["loads","notas","done","reps","avisos","notasCiclo1","ajustes"]) if(d[k]!=null && !obj(d[k])) return `campo "${k}" inválido`;
   if(d.ficha!=null && d.ficha!=="A" && d.ficha!=="B") return "ficha inválida";
   if(d.ciclo!=null && (!obj(d.ciclo) || !numOk(d.ciclo.n) || (d.ciclo.inicio!=null && !dataOk(d.ciclo.inicio)))) return "ciclo inválido";
   if(d.ciclos!=null && (!Array.isArray(d.ciclos) || d.ciclos.some(c=>!obj(c) || !numOk(c.n) || !numOk(c.total) || !dataOk(c.inicio) || !dataOk(c.fim)))) return "histórico de ciclos inválido";
