@@ -72,6 +72,7 @@ h2.sec{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:22px 0 8px}
 .notes summary b{color:var(--ink);font-weight:600}
 .notes textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px;margin-top:4px;resize:vertical}
 .tbl .nt{display:block;color:var(--muted);font-size:13px;white-space:pre-line}
+.dorbtn[aria-pressed="true"]{background:var(--bad);border-color:var(--bad);color:#fff}
 .ajuste{display:flex;align-items:center;gap:6px;margin-top:6px}
 .ajuste input{flex:1;min-width:0;padding:6px 8px;border:1px dashed var(--line);border-radius:8px;background:transparent;font-size:14px;font-weight:600}
 .ajuste input:placeholder-shown{font-weight:400}
@@ -468,6 +469,8 @@ const AJUSTES_INICIAIS = {
 };
 function completarCampos(){
   if(!S.ajustes || typeof S.ajustes!=="object" || Array.isArray(S.ajustes)) S.ajustes=Object.assign({},AJUSTES_INICIAIS);
+  if(!S.dor || typeof S.dor!=="object" || Array.isArray(S.dor)) S.dor={A:{},B:{}};
+  S.dor.A=S.dor.A||{}; S.dor.B=S.dor.B||{};
 }
 // Cópia interna de segurança: guarda o estado anterior antes de importar backup ou atualizar a versão dos dados.
 const KEY_ANTERIOR = "treinoAB.v1.anterior";
@@ -552,7 +555,7 @@ function exBlock(id,s,r,n,i,j){
      <div class="load"><div><label style="display:flex;align-items:center;gap:6px"><input inputmode="decimal" aria-label="Carga em kg de ${esc(nome)}" placeholder="—" value="${esc(S.loads[id]??"")}"><span class="muted">kg</span></label>
      ${last!==null?`<small>último: ${kg(last)} kg</small>`:""}<small class="aviso" hidden>⚠️ não existe esse halter</small></div></div></div>
    <details class="notes"><summary></summary><textarea rows="3" maxlength="500" aria-label="Anotações de ${esc(nome)}" placeholder="Ex.: banco no furo 4 · encosto a 45° · senti o joelho"></textarea></details>
-   <div><button class="btn dark vbtn" style="margin-top:10px">▶ Ver execução</button></div>`;
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn dark vbtn">▶ Ver execução</button><button class="btn dorbtn" aria-pressed="false">🩹 Senti dor</button></div>`;
   const sets=d.querySelector(".sets"), F=S.ficha;
   S.reps[F]=S.reps[F]||{};
   const paintAlert=()=>{
@@ -591,6 +594,10 @@ function exBlock(id,s,r,n,i,j){
     inp.classList.remove("err");
     if(v) S.loads[id]=v; else delete S.loads[id]; save(); paintAlert(); paintHalter();
   });
+  const db=d.querySelector(".dorbtn");
+  const paintDor=()=>{ const on=!!((S.dor||{})[F]||{})[id]; db.setAttribute("aria-pressed",on); db.textContent=on?"🩹 Dor marcada":"🩹 Senti dor"; };
+  paintDor();
+  db.onclick=()=>{ S.dor=S.dor||{A:{},B:{}}; S.dor[F]=S.dor[F]||{}; if(S.dor[F][id]) delete S.dor[F][id]; else S.dor[F][id]=true; save(); paintDor(); paintAlert(); };
   const vb=d.querySelector(".vbtn");
   vb.onclick=()=>{
     const existing=d.querySelector(".player");
@@ -612,13 +619,16 @@ const halterInexistente = (id,v) => TIPO[id]==="halter" && num(v)!==null && !HAL
 function topo(r){ return parseInt(String(r).split("–").pop(),10); }
 function exHist(id){
   return sorted().filter(c=>c.cargas&&num(c.cargas[id])!==null)
-    .map(c=>({date:c.date,v:num(c.cargas[id]),r:(c.reps&&c.reps[id])||null,n:(c.notas&&c.notas[id])||""}));
+    .map(c=>({date:c.date,v:num(c.cargas[id]),r:(c.reps&&c.reps[id])||null,n:(c.notas&&c.notas[id])||"",dor:Array.isArray(c.dor)&&c.dor.includes(id)}));
 }
 function alertaPara(id,r,n,i,j){
   if(!TIPO[id]) return null;
   const alvo=topo(r), cur=num(S.loads[id]), joelho=id==="legpress"?" Só se o joelho estiver sem dor.":"";
   const cheio=arr=>arr && arr.length>=n && arr.slice(0,n).every(x=>num(x)!==null && num(x)>=alvo);
   const h=exHist(id), last=h[h.length-1];
+  // dor: nunca sugerir subir a carga
+  if(((S.dor||{})[S.ficha]||{})[id]) return {t:"stall",m:"🩹 Você marcou dor hoje. Não suba a carga até treinar sem dor. Se a dor continuar, procure um profissional."};
+  if(last && last.dor) return {t:"stall",m:`🩹 Você sentiu dor no último treino (${fmtD(last.date)}). Mantenha ${kg(last.v)} kg (ou menos) até treinar sem dor.`};
   // quantos treinos seguidos com a carga do último registro
   let c=0; if(last) for(let k=h.length-1;k>=0 && h[k].v===last.v;k--) c++;
   // 1) treino de hoje
@@ -677,7 +687,7 @@ function novoCiclo(){
   S.ciclo={n:S.ciclo.n+1,inicio:hoje()}; save(); renderTopo(); if(!$("tab-semana").hidden) renderSemana(); toast("Novo ciclo iniciado");
 }
 document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ S.ficha=b.dataset.f; save(); renderTreino(); });
-$("reset").onclick=()=>{ if(confirm("Zerar as séries marcadas desta ficha?")){ S.done[S.ficha]={}; S.reps[S.ficha]={}; save(); renderTreino(); } };
+$("reset").onclick=()=>{ if(confirm("Zerar as séries marcadas desta ficha?")){ S.done[S.ficha]={}; S.reps[S.ficha]={}; if(S.dor) S.dor[S.ficha]={}; save(); renderTreino(); } };
 
 // ================= INÍCIO DO TREINO =================
 const hm = ts => { const d=new Date(ts); return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
@@ -739,7 +749,8 @@ function montarEdicao(c){
     const reps=(c.reps&&Array.isArray(c.reps[id]))?c.reps[id]:[], n=Math.max(reps.length,3), carga=c.cargas?c.cargas[id]:null;
     const r=el("div",{class:"edrow","data-id":id},`<b>${esc(EX[id][0])}</b><div class="edin">
       <input class="edc" inputmode="decimal" aria-label="Carga de ${esc(EX[id][0])}" value="${carga!=null?esc(kg(carga)):""}" placeholder="kg"><span class="muted">kg</span>
-      ${Array.from({length:n},(_,k)=>`<input class="edr" inputmode="numeric" aria-label="Série ${k+1} de ${esc(EX[id][0])}" value="${reps[k]!=null?esc(reps[k]):""}" placeholder="–">`).join("")}</div>`);
+      ${Array.from({length:n},(_,k)=>`<input class="edr" inputmode="numeric" aria-label="Série ${k+1} de ${esc(EX[id][0])}" value="${reps[k]!=null?esc(reps[k]):""}" placeholder="–">`).join("")}
+      <label style="display:flex;align-items:center;gap:4px;font-size:14px"><input type="checkbox" class="edd" style="width:20px;height:20px" ${Array.isArray(c.dor)&&c.dor.includes(id)?"checked":""} aria-label="Dor em ${esc(EX[id][0])}">🩹 dor</label></div>`);
     box.appendChild(r);
   });
 }
@@ -772,6 +783,10 @@ $("ciForm").addEventListener("submit",e=>{
       const rAnt=semNullFinal(c.reps&&c.reps[id]).map(x=>x==null?null:num(x)), rNova=ed.reps[id]||[];
       if(JSON.stringify(rAnt)!==JSON.stringify(rNova)){ mudou=true; c.reps=c.reps||{}; if(rNova.length) c.reps[id]=rNova; else delete c.reps[id]; }
     });
+    const dorAnt=Array.isArray(c.dor)?c.dor:[], dorNova=[...document.querySelectorAll("#ciEx .edrow")].filter(r=>r.querySelector(".edd").checked).map(r=>r.dataset.id);
+    const fora=dorAnt.filter(id=>!document.querySelector(`#ciEx .edrow[data-id="${id}"]`)); // dor de exercício sem linha na edição: mantém
+    const dorFinal=[...new Set([...fora,...dorNova])];
+    if(dorFinal.slice().sort().join()!==dorAnt.slice().sort().join()){ mudou=true; if(dorFinal.length) c.dor=dorFinal; else delete c.dor; }
     if(mudou) c.editado=Date.now();
     Object.assign(c,{date,ficha:ciF,nota:ciNota,obs}); save(); $("dlg").close(); toast("Check-in atualizado");
     renderTopo(); renderSemana(); return;
@@ -781,12 +796,13 @@ $("ciForm").addEventListener("submit",e=>{
   exIds(ciF).forEach(id=>{ const v=num(S.loads[id]); if(v!==null) cargas[id]=v; const n=(S.notas[id]||"").trim(); if(n) notas[id]=n; });
   FICHAS[ciF].forEach((p,i)=>p.forEach(([id,,,n],j)=>{ const arr=[]; for(let k=0;k<n;k++){ const x=(S.reps[ciF]||{})[`${i}${j}-${k}`]; arr.push(x?num(x):null); } if(arr.some(x=>x!==null)) reps[id]=arr; }));
   const ci={id:Date.now().toString(36),ts:Date.now(),date,ficha:ciF,feitas:s.ok,total:s.tot,nota:ciNota,obs,cargas,notas,reps,ciclo:S.ciclo.n};
+  const dor=exIds(ciF).filter(id=>((S.dor||{})[ciF]||{})[id]); if(dor.length) ci.dor=[...new Set(dor)];
   if(S.sessao){
     if(!($("ciSemHora").checked && !$("ciSemHoraLbl").hidden)){ ci.inicio=S.sessao.inicio; ci.fim=Date.now(); ci.duracao=Math.round((ci.fim-ci.inicio)/60000); }
     S.sessao=null;
   }
   S.checkins.push(ci);
-  S.done[ciF]={}; S.reps[ciF]={}; S.ficha=ciF==="A"?"B":"A"; save(); $("dlg").close(); toast("Check-in salvo");
+  S.done[ciF]={}; S.reps[ciF]={}; if(S.dor) S.dor[ciF]={}; S.ficha=ciF==="A"?"B":"A"; save(); $("dlg").close(); toast("Check-in salvo");
   if(S.v<2 && cicloCount()>=CICLO_MAX){
     migrar(); atualizar45(); save(); renderTreino(); renderStart(); window.scrollTo(0,0);
     notificar("Treino 1 concluído!","As fichas do Treino 2 já estão liberadas.");
@@ -888,7 +904,7 @@ function renderMes(){
 
 // ================= EVOLUÇÃO =================
 function history(id){
-  return sorted().filter(c=>c.cargas&&num(c.cargas[id])!==null).map(c=>({date:c.date,v:num(c.cargas[id]),n:(c.notas&&c.notas[id])||"",r:(c.reps&&c.reps[id])||null,t:c.ciclo||1,cor:(Array.isArray(c.corrigido)?c.corrigido:[]).filter(z=>String(z.campo).split(".")[1]===id)}));
+  return sorted().filter(c=>c.cargas&&num(c.cargas[id])!==null).map(c=>({date:c.date,v:num(c.cargas[id]),n:(c.notas&&c.notas[id])||"",r:(c.reps&&c.reps[id])||null,t:c.ciclo||1,dor:Array.isArray(c.dor)&&c.dor.includes(id),cor:(Array.isArray(c.corrigido)?c.corrigido:[]).filter(z=>String(z.campo).split(".")[1]===id)}));
 }
 let evoSel=null;
 function renderEvo(){
@@ -925,7 +941,7 @@ function renderDetail(){
     <div class="stat"><span>Primeira carga</span><b>${kg(first)} kg</b></div>
     <div class="stat"><span>Evolução</span><b class="${cls}">${diff>0?"+":""}${kg(diff)} kg</b><span class="${cls}">${diff>0?"+":""}${kg(pct)}%</span></div></div>
     ${chart(h)}
-    <table class="tbl">${[...h].reverse().map(x=>`<tr><td><span class="tag tt" style="font-size:13px;line-height:20px;min-width:22px">T${x.t}</span>${fmtD(x.date)} ${parse(x.date).getFullYear()}${Array.isArray(x.r)?`<span class="nt">${esc(x.r.map(v=>v??"–").join(" · "))} reps</span>`:""}${x.n?`<span class="nt">${esc(x.n)}</span>`:""}${x.cor.map(z=>`<span class="nt">✎ corrigido (era ${esc(z.de)})</span>`).join("")}</td><td style="vertical-align:top">${kg(x.v)} kg</td></tr>`).join("")}</table>`;
+    <table class="tbl">${[...h].reverse().map(x=>`<tr><td><span class="tag tt" style="font-size:13px;line-height:20px;min-width:22px">T${x.t}</span>${fmtD(x.date)} ${parse(x.date).getFullYear()}${Array.isArray(x.r)?`<span class="nt">${esc(x.r.map(v=>v??"–").join(" · "))} reps</span>`:""}${x.n?`<span class="nt">${esc(x.n)}</span>`:""}${x.dor?`<span class="nt">🩹 senti dor</span>`:""}${x.cor.map(z=>`<span class="nt">✎ corrigido (era ${esc(z.de)})</span>`).join("")}</td><td style="vertical-align:top">${kg(x.v)} kg</td></tr>`).join("")}</table>`;
 }
 function chart(h){
   const W=340,H=180,L=34,R=14,T=12,B=26;
@@ -977,7 +993,7 @@ function validarBackup(d){
   if(!obj(d)) return "conteúdo não é um objeto";
   if(!Array.isArray(d.checkins)) return "lista de check-ins ausente";
   if(!numOk(d.v) || !numOk(d.meta)) return "versão ou meta inválida";
-  for(const k of ["loads","notas","done","reps","avisos","notasCiclo1","ajustes"]) if(d[k]!=null && !obj(d[k])) return `campo "${k}" inválido`;
+  for(const k of ["loads","notas","done","reps","avisos","notasCiclo1","ajustes","dor"]) if(d[k]!=null && !obj(d[k])) return `campo "${k}" inválido`;
   if(d.ficha!=null && d.ficha!=="A" && d.ficha!=="B") return "ficha inválida";
   if(d.ciclo!=null && (!obj(d.ciclo) || !numOk(d.ciclo.n) || (d.ciclo.inicio!=null && !dataOk(d.ciclo.inicio)))) return "ciclo inválido";
   if(d.ciclos!=null && (!Array.isArray(d.ciclos) || d.ciclos.some(c=>!obj(c) || !numOk(c.n) || !numOk(c.total) || !dataOk(c.inicio) || !dataOk(c.fim)))) return "histórico de ciclos inválido";
@@ -986,6 +1002,7 @@ function validarBackup(d){
     for(const k of ["ts","feitas","total","nota","ciclo","inicio","fim","duracao"]) if(!numOk(c[k])) return `check-in de ${c.date}: campo "${k}" inválido`;
     for(const k of ["cargas","reps","notas"]) if(c[k]!=null && !obj(c[k])) return `check-in de ${c.date}: campo "${k}" inválido`;
     if(c.obs!=null && typeof c.obs!=="string") return `check-in de ${c.date}: observação inválida`;
+    if(c.dor!=null && (!Array.isArray(c.dor) || c.dor.some(x=>typeof x!=="string"))) return `check-in de ${c.date}: campo "dor" inválido`;
   }
   return null;
 }
