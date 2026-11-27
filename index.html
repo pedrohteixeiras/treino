@@ -735,7 +735,7 @@ function renderSemana(){
     const cs=groups[k], ok=cs.length>=S.meta;
     const card=el("div",{class:"card week"},`<h4><span>${per}</span><span class="${ok?"up":"muted"}">${cs.length} de ${S.meta}</span></h4>`);
     cs.forEach(c=>{
-      const r=el("div",{class:"ci"},`<div><span class="tag">${c.ficha}</span><span class="tag tt">T${c.ciclo||1}</span>${fmtD(c.date)}${c.inicio?` · ${hm(c.inicio)} · ${c.duracao} min`:""} · ${c.feitas}/${c.total} séries · nota ${c.nota}${c.obs?`<div class="muted" style="font-size:14px">${esc(c.obs)}</div>`:""}</div>
+      const r=el("div",{class:"ci"},`<div><span class="tag">${esc(c.ficha)}</span><span class="tag tt">T${esc(c.ciclo||1)}</span>${fmtD(c.date)}${c.inicio?` · ${hm(c.inicio)} · ${esc(c.duracao)} min`:""} · ${esc(c.feitas)}/${esc(c.total)} séries · nota ${esc(c.nota)}${c.obs?`<div class="muted" style="font-size:14px">${esc(c.obs)}</div>`:""}</div>
         <div class="acts"><button class="btn">Editar</button><button class="btn danger">Excluir</button></div>`);
       const [be,bd]=r.querySelectorAll("button"); be.onclick=()=>editCheckin(c.id); bd.onclick=()=>delCheckin(c.id);
       card.appendChild(r);
@@ -809,7 +809,7 @@ function renderDetail(){
     <div class="stat"><span>Primeira carga</span><b>${kg(first)} kg</b></div>
     <div class="stat"><span>Evolução</span><b class="${cls}">${diff>0?"+":""}${kg(diff)} kg</b><span class="${cls}">${diff>0?"+":""}${kg(pct)}%</span></div></div>
     ${chart(h)}
-    <table class="tbl">${[...h].reverse().map(x=>`<tr><td><span class="tag tt" style="font-size:13px;line-height:20px;min-width:22px">T${x.t}</span>${fmtD(x.date)} ${parse(x.date).getFullYear()}${x.r?`<span class="nt">${x.r.map(v=>v??"–").join(" · ")} reps</span>`:""}${x.n?`<span class="nt">${esc(x.n)}</span>`:""}</td><td style="vertical-align:top">${kg(x.v)} kg</td></tr>`).join("")}</table>`;
+    <table class="tbl">${[...h].reverse().map(x=>`<tr><td><span class="tag tt" style="font-size:13px;line-height:20px;min-width:22px">T${x.t}</span>${fmtD(x.date)} ${parse(x.date).getFullYear()}${Array.isArray(x.r)?`<span class="nt">${esc(x.r.map(v=>v??"–").join(" · "))} reps</span>`:""}${x.n?`<span class="nt">${esc(x.n)}</span>`:""}</td><td style="vertical-align:top">${kg(x.v)} kg</td></tr>`).join("")}</table>`;
 }
 function chart(h){
   const W=340,H=180,L=34,R=14,T=12,B=26;
@@ -853,11 +853,32 @@ function renderBackupInfo(){
 $("exportar").onclick=exportarBackup;
 $("compartilhar").onclick=compartilharBackup;
 $("importar").onclick=()=>$("fileIn").click();
+// confere a estrutura do backup antes de importar (recusa arquivos estranhos ou com conteúdo inesperado)
+function validarBackup(d){
+  const obj=x=>x!==null && typeof x==="object" && !Array.isArray(x);
+  const numOk=x=>x==null || (typeof x==="number" && isFinite(x));
+  const dataOk=x=>typeof x==="string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  if(!obj(d)) return "conteúdo não é um objeto";
+  if(!Array.isArray(d.checkins)) return "lista de check-ins ausente";
+  if(!numOk(d.v) || !numOk(d.meta)) return "versão ou meta inválida";
+  for(const k of ["loads","notas","done","reps","avisos","notasCiclo1"]) if(d[k]!=null && !obj(d[k])) return `campo "${k}" inválido`;
+  if(d.ficha!=null && d.ficha!=="A" && d.ficha!=="B") return "ficha inválida";
+  if(d.ciclo!=null && (!obj(d.ciclo) || !numOk(d.ciclo.n) || (d.ciclo.inicio!=null && !dataOk(d.ciclo.inicio)))) return "ciclo inválido";
+  if(d.ciclos!=null && (!Array.isArray(d.ciclos) || d.ciclos.some(c=>!obj(c) || !numOk(c.n) || !numOk(c.total) || !dataOk(c.inicio) || !dataOk(c.fim)))) return "histórico de ciclos inválido";
+  for(const c of d.checkins){
+    if(!obj(c) || typeof c.id!=="string" || !dataOk(c.date) || (c.ficha!=="A" && c.ficha!=="B")) return "check-in com id, data ou ficha inválidos";
+    for(const k of ["ts","feitas","total","nota","ciclo","inicio","fim","duracao"]) if(!numOk(c[k])) return `check-in de ${c.date}: campo "${k}" inválido`;
+    for(const k of ["cargas","reps","notas"]) if(c[k]!=null && !obj(c[k])) return `check-in de ${c.date}: campo "${k}" inválido`;
+    if(c.obs!=null && typeof c.obs!=="string") return `check-in de ${c.date}: observação inválida`;
+  }
+  return null;
+}
 $("fileIn").onchange=async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f) return;
   try{
-    const j=JSON.parse(await f.text()); const d=j.dados||j;
-    if(!Array.isArray(d.checkins)) throw 0;
+    const j=JSON.parse(await f.text()); const d=(j&&j.dados)||j;
+    const erro=validarBackup(d);
+    if(erro){ alert("Esse arquivo não é um backup válido do app.\n\nDetalhe: "+erro); return; }
     if(!confirm("Importar este backup? Os dados atuais deste aparelho serão substituídos (fica uma cópia para desfazer).")) return;
     let atual=null; try{ atual=localStorage.getItem(KEY); }catch(_){}
     guardarAnterior("importacao", atual);

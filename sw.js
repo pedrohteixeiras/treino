@@ -1,4 +1,5 @@
-const CACHE = "treino-v1";
+// Troque este nome a cada versão publicada do app (ex.: treino-v6), para o celular não ficar preso numa versão antiga.
+const CACHE = "treino-v5";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
