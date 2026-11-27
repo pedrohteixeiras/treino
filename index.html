@@ -148,6 +148,7 @@ details.tips li{margin:6px 0}
 <body>
 <div class="wrap">
   <h1>Treino do Pedro Teixeira</h1>
+  <div id="falhaBanner"></div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="treino" aria-selected="true">Treino</button>
     <button role="tab" data-tab="semana" aria-selected="false">Semana</button>
@@ -410,9 +411,14 @@ function atualizar23(){
   if(S.notas && /por lado/.test(S.notas.hack||"")) delete S.notas.hack;
   S.v=3;
 }
-let S;
+// Se os dados salvos não puderem ser lidos, o app NÃO grava nada por cima:
+// guarda o conteúdo original em KEY_FALHA e mostra um aviso para exportar essa cópia.
+const KEY_FALHA = "treinoAB.v1.falha";
+let S, BLOQUEADO=false, rawTxt=null;
+try{ rawTxt=localStorage.getItem(KEY); }catch(e){}
 try{
-  const raw=JSON.parse(localStorage.getItem(KEY)||"null");
+  const raw=JSON.parse(rawTxt||"null");
+  if(raw!==null && (typeof raw!=="object" || Array.isArray(raw) || (raw.checkins!=null && !Array.isArray(raw.checkins)))) throw new Error("formato inesperado");
   S = Object.assign(fresh(), raw||{});
   if(raw && !raw.v) S.v=1;
   S.reps=S.reps||{A:{},B:{}};
@@ -420,8 +426,16 @@ try{
   atualizar23(); atualizar34();
   if(S.v<2 && S.checkins.filter(c=>c.ciclo===S.ciclo.n).length>=CICLO_MAX) migrar();
   localStorage.setItem(KEY, JSON.stringify(S));
-}catch(e){ S = fresh(); }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+}catch(e){
+  S = fresh();
+  if(rawTxt){ BLOQUEADO=true; try{ localStorage.setItem(KEY_FALHA, rawTxt); }catch(_){} }
+}
+let avisouErroSalvar=false;
+function save(){
+  if(BLOQUEADO) return;
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); avisouErroSalvar=false; }
+  catch(e){ if(!avisouErroSalvar){ avisouErroSalvar=true; alert("Não consegui salvar seus dados neste aparelho (memória cheia ou bloqueada). Exporte um backup agora."); } }
+}
 
 // ================= UTIL =================
 const $ = id => document.getElementById(id);
@@ -831,8 +845,23 @@ function beep(){ if(!actx) return; try{ const o=actx.createOscillator(),g=actx.c
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.t));
 $("stop").onclick=()=>{ clearInterval(tInt); tInt=null; $("clock").textContent="0:00"; $("clock").className="clock"; $("tlabel").textContent="Descanso"; };
 
+// ================= FALHA AO LER OS DADOS =================
+function baixar(nome, texto){
+  const blob=new Blob([texto],{type:"application/json"});
+  const a=el("a",{href:URL.createObjectURL(blob),download:nome}); document.body.appendChild(a); a.click(); a.remove();
+}
+function renderFalha(){
+  const box=$("falhaBanner"); box.innerHTML="";
+  if(!BLOQUEADO) return;
+  const b=el("div",{class:"banner",style:"background:var(--bad);color:#fff"},`⚠️ Não consegui ler seus dados salvos. Nada foi apagado e o app não vai gravar por cima deles.
+    Exporte a cópia abaixo e guarde o arquivo. Depois, use "Importar backup" (aba Semana) com o backup mais recente.
+    <div class="acts"><button class="btn dark">Exportar cópia dos dados</button></div>`);
+  b.querySelector("button").onclick=()=>{ let t=rawTxt; try{ t=localStorage.getItem(KEY_FALHA)||rawTxt; }catch(e){} baixar(`treino-dados-originais-${hoje()}.json`, t||""); };
+  box.appendChild(b);
+}
+
 // ================= INÍCIO =================
-renderTreino(); renderStart();
+renderFalha(); renderTreino(); renderStart();
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body>
