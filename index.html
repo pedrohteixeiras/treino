@@ -212,6 +212,7 @@ details.tips li{margin:6px 0}
         <button class="btn dark" id="exportar">Exportar backup</button>
         <button class="btn" id="importar">Importar backup</button>
       </div>
+      <div id="anteriorBox"></div>
     </div>
   </section>
 
@@ -411,6 +412,17 @@ function atualizar23(){
   if(S.notas && /por lado/.test(S.notas.hack||"")) delete S.notas.hack;
   S.v=3;
 }
+// aplica todas as atualizações de estrutura (usado ao abrir o app e ao importar backup)
+function atualizarTudo(){
+  S.reps=S.reps||{A:{},B:{}};
+  FICHAS = S.v>=2 ? FICHAS_C2 : FICHAS_C1;
+  atualizar23(); atualizar34();
+  if(S.v<2 && S.checkins.filter(c=>c.ciclo===S.ciclo.n).length>=CICLO_MAX) migrar();
+}
+// Cópia interna de segurança: guarda o estado anterior antes de importar backup ou atualizar a versão dos dados.
+const KEY_ANTERIOR = "treinoAB.v1.anterior";
+function guardarAnterior(motivo, texto){ if(!texto) return; try{ localStorage.setItem(KEY_ANTERIOR, JSON.stringify({motivo, em:Date.now(), dados:texto})); }catch(e){} }
+function lerAnterior(){ try{ const a=JSON.parse(localStorage.getItem(KEY_ANTERIOR)||"null"); return a&&typeof a.dados==="string"?a:null; }catch(e){ return null; } }
 // Se os dados salvos não puderem ser lidos, o app NÃO grava nada por cima:
 // guarda o conteúdo original em KEY_FALHA e mostra um aviso para exportar essa cópia.
 const KEY_FALHA = "treinoAB.v1.falha";
@@ -421,10 +433,8 @@ try{
   if(raw!==null && (typeof raw!=="object" || Array.isArray(raw) || (raw.checkins!=null && !Array.isArray(raw.checkins)))) throw new Error("formato inesperado");
   S = Object.assign(fresh(), raw||{});
   if(raw && !raw.v) S.v=1;
-  S.reps=S.reps||{A:{},B:{}};
-  FICHAS = S.v>=2 ? FICHAS_C2 : FICHAS_C1;
-  atualizar23(); atualizar34();
-  if(S.v<2 && S.checkins.filter(c=>c.ciclo===S.ciclo.n).length>=CICLO_MAX) migrar();
+  atualizarTudo();
+  if(raw && S.v!==(raw.v||1)) guardarAnterior("atualizacao", rawTxt);
   localStorage.setItem(KEY, JSON.stringify(S));
 }catch(e){
   S = fresh();
@@ -695,7 +705,7 @@ function renderSemana(){
     days.appendChild(el("div",{class:"day"+(f?" on":"")+(s===hoje()?" today":"")},`${DIA[k]}<b>${f?f.join(""):""}</b>${d.getDate()}`));
   }
   $("weekTxt").innerHTML=`<b>${count} de ${S.meta}</b> treinos nesta semana`;
-  renderMes();
+  renderMes(); renderAnterior();
   // sequência
   const perWeek={}; S.checkins.forEach(c=>{ const k=weekKey(c.date); perWeek[k]=(perWeek[k]||0)+1; });
   let w=new Date(mon), streak=0;
@@ -823,10 +833,27 @@ $("fileIn").onchange=async e=>{
   try{
     const j=JSON.parse(await f.text()); const d=j.dados||j;
     if(!Array.isArray(d.checkins)) throw 0;
-    if(!confirm("Importar este backup? Os dados atuais deste aparelho serão substituídos.")) return;
-    S=Object.assign(fresh(),d); if(!d.v) S.v=1; S.reps=S.reps||{A:{},B:{}}; FICHAS = S.v>=2 ? FICHAS_C2 : FICHAS_C1; atualizar23(); atualizar34(); if(S.v<2 && S.checkins.filter(c=>c.ciclo===S.ciclo.n).length>=CICLO_MAX) migrar(); save(); renderTreino(); renderSemana(); toast("Backup importado");
+    if(!confirm("Importar este backup? Os dados atuais deste aparelho serão substituídos (fica uma cópia para desfazer).")) return;
+    let atual=null; try{ atual=localStorage.getItem(KEY); }catch(_){}
+    guardarAnterior("importacao", atual);
+    S=Object.assign(fresh(),d); if(!d.v) S.v=1; atualizarTudo();
+    BLOQUEADO=false; save(); renderFalha(); renderTreino(); renderStart(); renderSemana(); toast("Backup importado. Dá para desfazer em Backup.");
   }catch(err){ alert("Esse arquivo não é um backup válido do app."); }
 };
+function renderAnterior(){
+  const box=$("anteriorBox"); if(!box) return; box.innerHTML="";
+  const a=lerAnterior(); if(!a) return;
+  const d=new Date(a.em), quando=`${d.getDate()} ${MES[d.getMonth()]}, ${hm(a.em)}`;
+  const txt={importacao:["dados de antes da importação","Desfazer importação"],atualizacao:["dados de antes da última atualização do app","Voltar para essa cópia"],restauracao:["dados de antes de restaurar a cópia","Voltar para essa cópia"]}[a.motivo]||["cópia anterior","Voltar para essa cópia"];
+  const p=el("div",{style:"margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"},`<span class="muted" style="font-size:14px">Cópia de segurança interna: ${txt[0]} (${quando}).</span><div style="margin-top:8px"><button class="btn">${txt[1]}</button></div>`);
+  p.querySelector("button").onclick=()=>{
+    if(!confirm("Voltar para a cópia de segurança? Os dados atuais ficam guardados como nova cópia, para você poder desfazer.")) return;
+    let atual=null; try{ atual=localStorage.getItem(KEY); }catch(_){}
+    try{ localStorage.setItem(KEY, a.dados); guardarAnterior("restauracao", atual); }catch(e){ alert("Não consegui restaurar a cópia."); return; }
+    location.reload();
+  };
+  box.appendChild(p);
+}
 
 // ================= TIMER =================
 let tEnd=0,tInt=null,actx=null;
