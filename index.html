@@ -392,7 +392,7 @@ const KEY = "treinoAB.v1";
 const hoje = () => { const d=new Date(); return iso(d); };
 function iso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function parse(s){ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
-function fresh(){ return {v:4,ficha:"A",done:{A:{},B:{}},reps:{A:{},B:{}},loads:Object.assign({},SUGESTAO_C2),checkins:[],meta:4,ciclo:{n:1,inicio:hoje()},ciclos:[],avisos:{},sessao:null,notas:{}}; }
+function fresh(){ return {v:5,ficha:"A",done:{A:{},B:{}},reps:{A:{},B:{}},loads:Object.assign({},SUGESTAO_C2),checkins:[],meta:4,ciclo:{n:1,inicio:hoje()},ciclos:[],avisos:{},sessao:null,notas:{}}; }
 // Passagem para o Ciclo 2 (fichas novas). Não apaga nenhum check-in, carga ou anotação antiga.
 function migrar(){
   if(S.v>=2) return;
@@ -410,6 +410,24 @@ function atualizar34(){
   if(S.loads.roscainc==null || S.loads.roscainc==="") S.loads.roscainc="9";
   S.v=4;
 }
+// versão 4 -> 5: corrige valores digitados por engano (combinado com o Pedro em 27/11/2026).
+// Só troca se o valor ainda for exatamente o errado, e guarda o original em c.corrigido.
+const CORRECOES = [
+  {id:"mw3fh34l", campo:"cargas", ex:"supinoreto", de:2068875588973, para:20}, // 05/11
+  {id:"mvwsx2mo", campo:"reps", ex:"desenv", k:1, de:123, para:12},           // 31/10
+  {id:"mwdfsp2v", campo:"reps", ex:"abdutora", k:1, de:175, para:15},         // 12/11
+  {id:"mwxnljpb", campo:"reps", ex:"frontal", k:1, de:0.102, para:12}         // 26/11
+];
+function atualizar45(){
+  if(S.v!==4) return;
+  CORRECOES.forEach(x=>{
+    const c=S.checkins.find(y=>y.id===x.id), alvo=c&&c[x.campo]; if(!alvo) return;
+    if(x.k==null){ if(alvo[x.ex]!==x.de) return; alvo[x.ex]=x.para; }
+    else{ const arr=alvo[x.ex]; if(!Array.isArray(arr) || arr[x.k]!==x.de) return; arr[x.k]=x.para; }
+    (c.corrigido=c.corrigido||[]).push({campo:[x.campo,x.ex].concat(x.k==null?[]:[x.k]).join("."), de:x.de, para:x.para, em:hoje()});
+  });
+  S.v=5;
+}
 // quem já tinha passado para o T2 na versão anterior: só completa o que falta
 function atualizar23(){
   if(S.v!==2) return;
@@ -423,6 +441,7 @@ function atualizarTudo(){
   FICHAS = S.v>=2 ? FICHAS_C2 : FICHAS_C1;
   atualizar23(); atualizar34();
   if(S.v<2 && S.checkins.filter(c=>c.ciclo===S.ciclo.n).length>=CICLO_MAX) migrar();
+  atualizar45();
 }
 // Cópia interna de segurança: guarda o estado anterior antes de importar backup ou atualizar a versão dos dados.
 const KEY_ANTERIOR = "treinoAB.v1.anterior";
@@ -633,6 +652,8 @@ $("reset").onclick=()=>{ if(confirm("Zerar as séries marcadas desta ficha?")){ 
 
 // ================= INÍCIO DO TREINO =================
 const hm = ts => { const d=new Date(ts); return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+// durações acima de 5 h são de treino esquecido aberto: não são reais
+const durTxt = m => (typeof m==="number" && m>=0 && m<=300) ? `${m} min` : "duração desconhecida";
 const dur = ms => { const s=Math.max(0,Math.floor(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h?`${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`:`${m}:${String(x).padStart(2,"0")}`; };
 function renderStart(){
   const r=$("startRow"), s=S.sessao;
@@ -668,7 +689,7 @@ function editCheckin(id){
   const c=S.checkins.find(x=>x.id===id); if(!c) return;
   editId=id; ciF=c.ficha; ciNota=c.nota||4; $("dlgTitle").textContent="Editar check-in";
   $("ciData").value=c.date; $("ciObs").value=c.obs||""; $("ciSeries").textContent=`${c.feitas} de ${c.total}`;
-  $("ciHoraBox").hidden=!c.inicio; if(c.inicio) $("ciHora").textContent=`${hm(c.inicio)} até ${hm(c.fim)} · ${c.duracao} min`;
+  $("ciHoraBox").hidden=!c.inicio; if(c.inicio) $("ciHora").textContent=`${hm(c.inicio)} até ${hm(c.fim)} · ${durTxt(c.duracao)}`;
   paintFicha(); paintNota(); $("dlg").showModal();
 }
 $("ciCancel").onclick=()=>$("dlg").close();
@@ -689,7 +710,7 @@ $("ciForm").addEventListener("submit",e=>{
   S.checkins.push(ci);
   S.done[ciF]={}; S.reps[ciF]={}; S.ficha=ciF==="A"?"B":"A"; save(); $("dlg").close(); toast("Check-in salvo");
   if(S.v<2 && cicloCount()>=CICLO_MAX){
-    migrar(); save(); renderTreino(); renderStart(); window.scrollTo(0,0);
+    migrar(); atualizar45(); save(); renderTreino(); renderStart(); window.scrollTo(0,0);
     notificar("Treino 1 concluído!","As fichas do Treino 2 já estão liberadas.");
     alert("Treino 1 concluído! 🎉\nAs fichas do Treino 2 já estão liberadas, com as cargas sugeridas.");
     return;
@@ -752,7 +773,7 @@ function renderSemana(){
     const cs=groups[k], ok=cs.length>=S.meta;
     const card=el("div",{class:"card week"},`<h4><span>${per}</span><span class="${ok?"up":"muted"}">${cs.length} de ${S.meta}</span></h4>`);
     cs.forEach(c=>{
-      const r=el("div",{class:"ci"},`<div><span class="tag">${esc(c.ficha)}</span><span class="tag tt">T${esc(c.ciclo||1)}</span>${fmtD(c.date)}${c.inicio?` · ${hm(c.inicio)} · ${esc(c.duracao)} min`:""} · ${esc(c.feitas)}/${esc(c.total)} séries · nota ${esc(c.nota)}${c.obs?`<div class="muted" style="font-size:14px">${esc(c.obs)}</div>`:""}</div>
+      const r=el("div",{class:"ci"},`<div><span class="tag">${esc(c.ficha)}</span><span class="tag tt">T${esc(c.ciclo||1)}</span>${fmtD(c.date)}${c.inicio?` · ${hm(c.inicio)} · ${durTxt(c.duracao)}`:""} · ${esc(c.feitas)}/${esc(c.total)} séries · nota ${esc(c.nota)}${c.obs?`<div class="muted" style="font-size:14px">${esc(c.obs)}</div>`:""}</div>
         <div class="acts"><button class="btn">Editar</button><button class="btn danger">Excluir</button></div>`);
       const [be,bd]=r.querySelectorAll("button"); be.onclick=()=>editCheckin(c.id); bd.onclick=()=>delCheckin(c.id);
       card.appendChild(r);
@@ -789,7 +810,7 @@ function renderMes(){
 
 // ================= EVOLUÇÃO =================
 function history(id){
-  return sorted().filter(c=>c.cargas&&num(c.cargas[id])!==null).map(c=>({date:c.date,v:num(c.cargas[id]),n:(c.notas&&c.notas[id])||"",r:(c.reps&&c.reps[id])||null,t:c.ciclo||1}));
+  return sorted().filter(c=>c.cargas&&num(c.cargas[id])!==null).map(c=>({date:c.date,v:num(c.cargas[id]),n:(c.notas&&c.notas[id])||"",r:(c.reps&&c.reps[id])||null,t:c.ciclo||1,cor:(Array.isArray(c.corrigido)?c.corrigido:[]).filter(z=>String(z.campo).split(".")[1]===id)}));
 }
 let evoSel=null;
 function renderEvo(){
@@ -826,7 +847,7 @@ function renderDetail(){
     <div class="stat"><span>Primeira carga</span><b>${kg(first)} kg</b></div>
     <div class="stat"><span>Evolução</span><b class="${cls}">${diff>0?"+":""}${kg(diff)} kg</b><span class="${cls}">${diff>0?"+":""}${kg(pct)}%</span></div></div>
     ${chart(h)}
-    <table class="tbl">${[...h].reverse().map(x=>`<tr><td><span class="tag tt" style="font-size:13px;line-height:20px;min-width:22px">T${x.t}</span>${fmtD(x.date)} ${parse(x.date).getFullYear()}${Array.isArray(x.r)?`<span class="nt">${esc(x.r.map(v=>v??"–").join(" · "))} reps</span>`:""}${x.n?`<span class="nt">${esc(x.n)}</span>`:""}</td><td style="vertical-align:top">${kg(x.v)} kg</td></tr>`).join("")}</table>`;
+    <table class="tbl">${[...h].reverse().map(x=>`<tr><td><span class="tag tt" style="font-size:13px;line-height:20px;min-width:22px">T${x.t}</span>${fmtD(x.date)} ${parse(x.date).getFullYear()}${Array.isArray(x.r)?`<span class="nt">${esc(x.r.map(v=>v??"–").join(" · "))} reps</span>`:""}${x.n?`<span class="nt">${esc(x.n)}</span>`:""}${x.cor.map(z=>`<span class="nt">✎ corrigido (era ${esc(z.de)})</span>`).join("")}</td><td style="vertical-align:top">${kg(x.v)} kg</td></tr>`).join("")}</table>`;
 }
 function chart(h){
   const W=340,H=180,L=34,R=14,T=12,B=26;
