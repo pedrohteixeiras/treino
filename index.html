@@ -1079,8 +1079,8 @@ function tick(){
     alarme(); return; }
   c.className="clock run"; c.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
 }
-// fim do descanso: vibração longa (meio segundo, duas vezes, e quase um segundo) e três bipes fortes
-const VIBRA=[500,150,500,150,900];
+// fim do descanso: vibração longa (três pulsos de 0,8 s e um de 1,5 s, ~4,4 s no total) e três bipes fortes
+const VIBRA=[800,200,800,200,800,200,1500];
 function alarme(){
   try{ navigator.vibrate&&navigator.vibrate(VIBRA); }catch(e){}
   if(!actx) return;
