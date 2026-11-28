@@ -728,9 +728,11 @@ function renderStart(){
     r.innerHTML=`<span class="muted">Chegou na academia?</span><button class="btn dark" id="startBtn">Iniciar treino</button>`;
     $("startBtn").onclick=()=>{ S.sessao={ficha:S.ficha,inicio:Date.now()}; save(); renderStart(); toast(`Treino iniciado às ${hm(S.sessao.inicio)}`); };
   }
-  $("elapsed").hidden=!s; tickElapsed(); telaAcesa(!!s);
+  $("elapsed").hidden=!s; tickElapsed(); telaAcesa(precisaTela());
 }
-// tela acesa enquanto o treino estiver iniciado (para o cronômetro, o som e a vibração funcionarem)
+// tela acesa enquanto o treino estiver iniciado ou o descanso estiver correndo
+// (com a tela apagada o Android ignora a vibração, mesmo que o som ainda toque)
+const precisaTela = () => !!S.sessao || !!tInt;
 let wakeLock=null;
 async function telaAcesa(ligar){
   try{
@@ -739,7 +741,7 @@ async function telaAcesa(ligar){
     if(!ligar && wakeLock){ const w=wakeLock; wakeLock=null; await w.release(); }
   }catch(e){ wakeLock=null; }
 }
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") telaAcesa(!!S.sessao); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") telaAcesa(precisaTela()); });
 function tickElapsed(){ if(S.sessao) $("elapsedT").textContent=dur(Date.now()-S.sessao.inicio); }
 setInterval(tickElapsed,1000);
 
@@ -1072,13 +1074,13 @@ function renderAnterior(){
 let tEnd=0,tInt=null,actx=null;
 function startTimer(sec,label){
   tEnd=Date.now()+sec*1000; $("tlabel").textContent=label||"Descanso";
-  clearInterval(tInt); tick(); tInt=setInterval(tick,250);
+  clearInterval(tInt); tInt=setInterval(tick,250); tick(); telaAcesa(true);
   try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }catch(e){}
 }
 function tick(){
   const left=Math.ceil((tEnd-Date.now())/1000), c=$("clock");
   if(left<=0){ clearInterval(tInt); tInt=null; c.textContent="0:00"; c.className="clock over"; $("tlabel").textContent="Próxima série";
-    alarme(); return; }
+    alarme(); setTimeout(()=>{ if(!tInt) telaAcesa(precisaTela()); },6000); return; }
   c.className="clock run"; c.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
 }
 // fim do descanso: vibração longa (três pulsos de 0,8 s e um de 1,5 s, ~4,4 s no total) e três bipes fortes
@@ -1087,6 +1089,11 @@ function alarme(){
   let vib="sem suporte";
   try{ if("vibrate" in navigator) vib=navigator.vibrate(VIBRA)?"ok":"recusada"; }catch(e){ vib="erro"; }
   alarme.ultimo=vib;
+  // página escondida ou vibração recusada: avisa por notificação do sistema (só se já houver permissão)
+  try{
+    if((document.visibilityState!=="visible" || vib!=="ok") && "Notification" in window && Notification.permission==="granted" && navigator.serviceWorker)
+      navigator.serviceWorker.getRegistration().then(reg=>reg && reg.showNotification("Descanso acabou",{body:"Hora da próxima série.",tag:"descanso",renotify:true,vibrate:VIBRA,icon:"icon-192.png"})).catch(()=>{});
+  }catch(e){}
   if(!actx) return vib;
   try{
     if(actx.state==="suspended") actx.resume();
@@ -1108,7 +1115,7 @@ $("testarAlarme").onclick=()=>{
     : samsung ? "O Samsung Internet não deixa a página vibrar. Abra o app pelo Chrome." : "Este navegador não permite vibrar. Abra o app pelo Chrome.";
 };
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.t));
-$("stop").onclick=()=>{ clearInterval(tInt); tInt=null; $("clock").textContent="0:00"; $("clock").className="clock"; $("tlabel").textContent="Descanso"; };
+$("stop").onclick=()=>{ clearInterval(tInt); tInt=null; telaAcesa(precisaTela()); $("clock").textContent="0:00"; $("clock").className="clock"; $("tlabel").textContent="Descanso"; };
 
 // ================= FALHA AO LER OS DADOS =================
 function baixar(nome, texto){
