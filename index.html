@@ -102,8 +102,11 @@ input.err{border-color:var(--bad)!important;color:var(--bad)!important;backgroun
 .ajuste input{flex:1;min-width:0;padding:7px 12px;border:1.5px solid transparent;border-radius:var(--r-pill);background:transparent;font-size:14px;font-weight:600}
 .ajuste input:placeholder-shown{font-weight:400}
 .ajuste input:not(:placeholder-shown){background:var(--warn-bg);color:var(--warn-ink);border-color:transparent}
-.player{position:relative;width:100%;margin-top:12px;border-radius:var(--r-md);overflow:hidden;background:#000}
-.player.h{aspect-ratio:16/9}.player.v{aspect-ratio:9/16;max-width:320px}
+.vwrap{margin:12px -18px 0}
+.vwrap a{display:block;font-size:14px;margin:8px 18px 0}
+.player{position:relative;width:100%;overflow:hidden;background:#000}
+.player.h{aspect-ratio:16/9}
+.player.v{aspect-ratio:9/16;width:min(100% - 36px,calc(78vh * 9 / 16));margin:0 auto;border-radius:var(--r-md)}
 .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 /* cronômetro */
 .timer{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));z-index:10}
@@ -619,13 +622,13 @@ function exBlock(id,s,r,n,i,j){
   const vb=d.querySelector(".vbtn");
   vb.onclick=()=>{
     const existing=d.querySelector(".player");
-    if(existing){ existing.parentNode.remove(); vb.textContent="Ver execução"; openPlayer=null; return; }
+    if(existing){ existing.closest(".vwrap").remove(); vb.textContent="Ver execução"; openPlayer=null; return; }
     if(openPlayer){ openPlayer.p.remove(); openPlayer.b.textContent="Ver execução"; }
     const p=el("div",{class:"player "+(vert?"v":"h")});
     p.innerHTML=`<iframe src="https://www.youtube.com/embed/${yt}?playsinline=1&rel=0" title="${esc(nome)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-    const alt=el("a",{href:`https://www.youtube.com/watch?v=${yt}`,target:"_blank",rel:"noopener",class:"muted",style:"display:block;font-size:14px;margin-top:6px"},"Não carregou? Abrir no YouTube");
-    const wrapV=el("div"); wrapV.append(p,alt);
-    vb.parentNode.appendChild(wrapV); vb.textContent="Fechar vídeo"; openPlayer={p:wrapV,b:vb};
+    const alt=el("a",{href:`https://www.youtube.com/watch?v=${yt}`,target:"_blank",rel:"noopener",class:"muted"},"Não carregou? Abrir no YouTube");
+    const wrapV=el("div",{class:"vwrap"}); wrapV.append(p,alt);
+    vb.parentNode.after(wrapV); vb.textContent="Fechar vídeo"; openPlayer={p:wrapV,b:vb};
   };
   return d;
 }
@@ -1058,15 +1061,29 @@ let tEnd=0,tInt=null,actx=null;
 function startTimer(sec,label){
   tEnd=Date.now()+sec*1000; $("tlabel").textContent=label||"Descanso";
   clearInterval(tInt); tick(); tInt=setInterval(tick,250);
-  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }catch(e){}
 }
 function tick(){
   const left=Math.ceil((tEnd-Date.now())/1000), c=$("clock");
   if(left<=0){ clearInterval(tInt); tInt=null; c.textContent="0:00"; c.className="clock over"; $("tlabel").textContent="Próxima série";
-    try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} beep(); return; }
+    alarme(); return; }
   c.className="clock run"; c.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
 }
-function beep(){ if(!actx) return; try{ const o=actx.createOscillator(),g=actx.createGain(); o.frequency.value=880; g.gain.value=.15; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+.35); }catch(e){} }
+// fim do descanso: vibração longa (meio segundo, duas vezes, e quase um segundo) e três bipes fortes
+const VIBRA=[500,150,500,150,900];
+function alarme(){
+  try{ navigator.vibrate&&navigator.vibrate(VIBRA); }catch(e){}
+  if(!actx) return;
+  try{
+    if(actx.state==="suspended") actx.resume();
+    const t0=actx.currentTime+0.02;
+    [[0,988],[0.35,988],[0.7,1319]].forEach(([dt,f])=>{
+      const o=actx.createOscillator(), g=actx.createGain(); o.type="square"; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t0+dt); g.gain.exponentialRampToValueAtTime(0.5,t0+dt+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+dt+0.28);
+      o.connect(g); g.connect(actx.destination); o.start(t0+dt); o.stop(t0+dt+0.3);
+    });
+  }catch(e){}
+}
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.t));
 $("stop").onclick=()=>{ clearInterval(tInt); tInt=null; $("clock").textContent="0:00"; $("clock").className="clock"; $("tlabel").textContent="Descanso"; };
 
