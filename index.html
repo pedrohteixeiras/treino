@@ -726,8 +726,18 @@ function renderStart(){
     r.innerHTML=`<span class="muted">Chegou na academia?</span><button class="btn dark" id="startBtn">Iniciar treino</button>`;
     $("startBtn").onclick=()=>{ S.sessao={ficha:S.ficha,inicio:Date.now()}; save(); renderStart(); toast(`Treino iniciado às ${hm(S.sessao.inicio)}`); };
   }
-  $("elapsed").hidden=!s; tickElapsed();
+  $("elapsed").hidden=!s; tickElapsed(); telaAcesa(!!s);
 }
+// tela acesa enquanto o treino estiver iniciado (para o cronômetro, o som e a vibração funcionarem)
+let wakeLock=null;
+async function telaAcesa(ligar){
+  try{
+    if(!("wakeLock" in navigator)) return;
+    if(ligar && !wakeLock && document.visibilityState==="visible"){ wakeLock=await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release",()=>{ wakeLock=null; }); }
+    if(!ligar && wakeLock){ const w=wakeLock; wakeLock=null; await w.release(); }
+  }catch(e){ wakeLock=null; }
+}
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") telaAcesa(!!S.sessao); });
 function tickElapsed(){ if(S.sessao) $("elapsedT").textContent=dur(Date.now()-S.sessao.inicio); }
 setInterval(tickElapsed,1000);
 
