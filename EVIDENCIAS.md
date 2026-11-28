@@ -72,9 +72,16 @@ mantido o ciclo todo, e troca de 3–5 exercícios por ciclo. É variação sist
 **No treino:** 50 s depois do superset, mas os dois exercícios do superset são de músculos diferentes —
 cada músculo descansa ~2 min entre as próprias séries. ✔️
 
-## Pontos para o T3 (a decidir com o Pedro)
+## T3 (montado em 28/11/2026, entra no 15º treino do T2)
 
-1. **Ombro lateral** com pouco volume (~4–5 séries/semana). A elevação frontal da ficha B é quase redundante
-   (a parte da frente do ombro já trabalha nos supinos e no desenvolvimento). Trocar a frontal por uma elevação lateral
-   levaria o ombro lateral a ~9.
-2. **Costas** abaixo do peito (~9 vs ~13). Uma remada ou puxada a mais equilibraria, dentro de 10–13.
+1. **Ombro lateral** tinha pouco volume (~4–5 séries/semana) e a elevação frontal era quase redundante
+   (a parte da frente do ombro já trabalha nos supinos e no desenvolvimento).
+   → Elevação frontal trocada por **elevação lateral em pé** na ficha B: ombro lateral ~9 séries.
+2. **Costas** abaixo do peito (~9 vs ~13).
+   → Encolhimento trocado por **remada curvada com halteres**: costas ~13 (trapézio segue na remada e no face pull).
+3. **Rosca direta** parada (12,5 kg, 5 treinos) → **rosca Scott** (bíceps mais alongado; variação sistemática).
+4. **Supino inclinado com barra** parado (25 kg, 8 reps) → **supino inclinado na máquina** (chegar perto da falha
+   com segurança treinando sozinho). Falta confirmar se a academia tem; senão, supino inclinado com halteres.
+5. **Abdutora** em carga de manutenção (púbis): o app não sugere aumento.
+6. Ciclo mantido em **15 treinos** (~5 semanas a 3x/semana): nenhum estudo define o tamanho ideal; o que importa é
+   variar de forma planejada e manter os exercícios que estão evoluindo.

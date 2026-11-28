@@ -332,7 +332,10 @@ const EX = {
   supincbarra:["Supino inclinado com barra","TIMRYQKVvDk"],
   franceshalt:["Tríceps francês com halter, sentado","xl8e7FtyaKg"],
   voador:["Voador (peck deck)","w33eOQri7Jc"],
-  roscainc:["Rosca com halteres no banco inclinado","IoxqjVqb9Cg"]
+  roscainc:["Rosca com halteres no banco inclinado","IoxqjVqb9Cg"],
+  roscascott:["Rosca Scott com halteres","4bsKl9cMFCs"],
+  supincmaq:["Supino inclinado na máquina","BQUTDJgOnvw"],
+  remadacurv:["Remada curvada com halteres (em pé)","5ySFLSWP7XU"]
 };
 const DICA = {
   legpress:"Pés altos e afastados · joelhos na linha dos pés · não trave no final · com dor no joelho, não suba a carga",
@@ -368,11 +371,14 @@ const DICA = {
   supincbarra:"Use as travas de segurança · banco a 30–45° · desça a barra até o alto do peito · deixe 1–2 reps na reserva",
   franceshalt:"Mesmo banco da remada, encosto reto · halter com as duas mãos · alongue bem atrás da cabeça · estenda tudo",
   voador:"Cotovelos levemente dobrados · abra até sentir o peito alongar · junte à frente apertando o peito · volte devagar",
-  roscainc:"Mesmo banco do supino, barra travada no suporte · braços pendurados atrás da linha do corpo · cotovelos fixos · desça até estender"
+  roscainc:"Banco inclinado (~45°) · braços pendurados atrás da linha do corpo · cotovelos fixos · desça até estender",
+  roscascott:"Axila encostada no apoio · desça até quase estender o cotovelo, devagar · suba sem tirar o braço do apoio · pode alternar os braços",
+  supincmaq:"Assento com as alças na altura do alto do peito · costas e cabeça no encosto · não suba os ombros · desça controlando · rest-pause na última série",
+  remadacurv:"Joelhos levemente dobrados · tronco inclinado e costas retas · puxe os cotovelos para trás, rente ao corpo · desça em 2 s até alongar"
 };
 // técnicas (só na última série ou em todas as repetições, conforme o tipo)
 const TEC = {
-  tribarra:"rp", abdutora:"rp", flexora:"rp", facepull:"rp",
+  tribarra:"rp", abdutora:"rp", flexora:"rp", facepull:"rp", supincmaq:"rp",
   pantstep:"iso2", pantsent:"iso2", remada:"iso1"
 };
 const TEC_TXT = {
@@ -383,7 +389,7 @@ const TEC_TXT = {
 // tipo de carga: anilha (+2 kg de cada lado), halter (próximo halter) ou pino (próximo peso da máquina)
 const TIPO = {legpress:"anilha",smith:"anilha",supincbarra:"anilha",stiffbarra:"anilha",pantsent:"anilha",hack:"anilha",
   stiff:"halter",supinoreto:"halter",roscadireta:"halter",desenvhalt:"halter",ponte:"halter",lateral:"halter",pantstep:"halter",
-  inversa:"halter",supinoinc:"halter",remada:"halter",frontal:"halter",sumo:"halter",encolh:"halter",franceshalt:"halter",roscainc:"halter",voador:"pino",
+  inversa:"halter",supinoinc:"halter",remada:"halter",frontal:"halter",sumo:"halter",encolh:"halter",franceshalt:"halter",roscainc:"halter",roscascott:"halter",remadacurv:"halter",supincmaq:"pino",voador:"pino",
   puxneutra:"pino",tribarra:"pino",abdutora:"pino",flexora:"pino",facepull:"pino",frances:"pino",hipthrust:"pino",puxada:"pino",desenv:"pino",tricorda:"pino"};
 function proxima(id,v){
   const t=TIPO[id];
@@ -400,6 +406,10 @@ const SUGESTAO_C2 = {legpress:"80",puxneutra:"40",stiff:"20",supinoreto:"20",ros
   stiffbarra:"40",smith:"30",supincbarra:"40",franceshalt:"12",roscainc:"9"};
 // carga máxima possível em alguns exercícios (depois disso, progride pela pausa)
 const MAXCARGA = {pantstep:20};
+// carga de manutenção: o app não sugere aumentar (abdutora: lesão anterior no púbis)
+const MANUTENCAO = {abdutora:"Carga de manutenção por causa do púbis: mantenha a carga e faça as repetições com controle. O app não sugere aumentar."};
+// cargas iniciais dos exercícios novos do T3 (os que continuam seguem com a carga do último treino)
+const SUGESTAO_C3 = {roscascott:"10", remadacurv:"12.5", supincmaq:""};
 const HALTERES = [1,2,3,4,5,6,7,8,9,10,12.5,15,17.5,20,22.5,25,27.5,30];
 // Ficha do Ciclo 1 (T1), mantida até completar 15 treinos
 const FICHAS_C1 = {
@@ -419,6 +429,18 @@ const FICHAS_C2 = {
      [["flexora","3","10–12",3],["infra","3","12–15",3]],[["remada","3","8–12",3],["franceshalt","3","10–12",3]],
      [["facepull","3","12–15",3],["sumo","3","8–12",3]],[["pantsent","3","12–15",3],["encolh","3","10–12",3]]]
 };
+// Ficha do Ciclo 3 (T3) — montada em 28/11/2026; entra sozinha no 15º treino do T2
+// trocas: rosca direta → rosca Scott; supino inclinado com barra → supino inclinado na máquina;
+// elevação frontal → elevação lateral (ombro lateral com pouco volume); encolhimento → remada curvada (mais costas)
+const FICHAS_C3 = {
+  A:[[["legpress","3","8–12",3],["crunch","3","12–15",3]],[["puxneutra","3","8–12",3],["desenvhalt","3","8–12",3]],
+     [["supinoreto","3","8–12",3],["stiffbarra","3","8–12",3]],[["lateral","3","10–15",3],["voador","3","10–12",3]],
+     [["tribarra","3","10–12",3],["roscascott","3","10–12",3]],[["abdutora","3","12–15",3],["pantstep","3","15–20",3]]],
+  B:[[["smith","3","8–12",3],["lateral","3","10–15",3]],[["supincmaq","3","8–12",3],["roscainc","3","10–12",3]],
+     [["flexora","3","10–12",3],["infra","3","12–15",3]],[["remada","3","8–12",3],["franceshalt","3","10–12",3]],
+     [["facepull","3","12–15",3],["sumo","3","8–12",3]],[["pantsent","3","12–15",3],["remadacurv","3","8–12",3]]]
+};
+const fichasDoCiclo = () => S.v<2 ? FICHAS_C1 : (S.ciclo && S.ciclo.n>=3 ? FICHAS_C3 : FICHAS_C2);
 let FICHAS = FICHAS_C2;
 const CICLO_MAX = 15, CICLO_AVISO = 13;
 const exIds = f => FICHAS[f].flat().map(x=>x[0]);
@@ -474,11 +496,24 @@ function atualizar23(){
 // aplica todas as atualizações de estrutura (usado ao abrir o app e ao importar backup)
 function atualizarTudo(){
   S.reps=S.reps||{A:{},B:{}};
-  FICHAS = S.v>=2 ? FICHAS_C2 : FICHAS_C1;
+  FICHAS = fichasDoCiclo();
   atualizar23(); atualizar34();
   if(S.v<2 && S.checkins.filter(c=>c.ciclo===S.ciclo.n).length>=CICLO_MAX) migrar();
   atualizar45();
+  if(S.v>=2 && S.ciclo.n===2 && S.checkins.filter(c=>c.ciclo===2).length>=CICLO_MAX) passarParaT3();
   completarCampos();
+}
+// T2 -> T3: fecha o ciclo 2, abre o 3 e troca a ficha. Check-ins, cargas, anotações e ajustes continuam.
+function passarParaT3(){
+  if(!(S.v>=2 && S.ciclo.n===2)) return false;
+  const n2=S.checkins.filter(c=>c.ciclo===2).length; if(n2<CICLO_MAX) return false;
+  S.ciclos=S.ciclos||[];
+  if(!S.ciclos.some(c=>c.n===2)) S.ciclos.push({n:2,inicio:S.ciclo.inicio,fim:hoje(),total:n2});
+  S.ciclo={n:3,inicio:hoje()};
+  for(const id in SUGESTAO_C3) if((S.loads[id]==null || S.loads[id]==="") && SUGESTAO_C3[id]) S.loads[id]=SUGESTAO_C3[id];
+  S.done={A:{},B:{}}; S.reps={A:{},B:{}}; S.dor={A:{},B:{}}; S.ficha="A";
+  FICHAS=FICHAS_C3;
+  return true;
 }
 // campos novos que só acrescentam (rodam sempre, mas só preenchem o que não existe)
 // ajustes do aparelho: pré-preenchidos a partir das anotações (as anotações continuam intactas)
@@ -653,6 +688,7 @@ function alertaPara(id,r,n,i,j){
   // dor: nunca sugerir subir a carga
   if(((S.dor||{})[S.ficha]||{})[id]) return {t:"stall",m:"Você marcou dor hoje. Não suba a carga até treinar sem dor. Se a dor continuar, procure um profissional."};
   if(last && last.dor) return {t:"stall",m:`Você sentiu dor no último treino (${fmtD(last.date)}). Mantenha ${kg(last.v)} kg (ou menos) até treinar sem dor.`};
+  if(MANUTENCAO[id]) return {t:"info",m:MANUTENCAO[id]};
   // quantos treinos seguidos com a carga do último registro
   let c=0; if(last) for(let k=h.length-1;k>=0 && h[k].v===last.v;k--) c++;
   // 1) treino de hoje
@@ -703,7 +739,7 @@ function renderBanner(box){
     b.querySelector("button").onclick=novoCiclo; box.appendChild(b);
   }else if(n>=CICLO_AVISO){
     const f=CICLO_MAX-n;
-    box.appendChild(el("div",{class:"banner"},`Faltam ${f} ${f===1?"treino":"treinos"} para trocar de ficha. Comece a planejar a próxima.`));
+    box.appendChild(el("div",{class:"banner"},`Faltam ${f} ${f===1?"treino":"treinos"} para trocar de ficha.${S.ciclo.n===2?" A ficha do T3 já está pronta e entra sozinha no 15º treino.":" Comece a planejar a próxima."}`));
   }
 }
 function novoCiclo(){
@@ -846,11 +882,17 @@ $("ciForm").addEventListener("submit",e=>{
     alert("Treino 1 concluído!\nAs fichas do Treino 2 já estão liberadas, com as cargas sugeridas.");
     return;
   }
+  if(passarParaT3()){
+    save(); renderTreino(); renderStart(); window.scrollTo(0,0);
+    notificar("Treino 2 concluído!","A ficha do Treino 3 já está liberada.");
+    alert("Treino 2 concluído!\nA ficha do Treino 3 já está liberada. Exercícios novos: rosca Scott, supino inclinado na máquina, elevação lateral na ficha B e remada curvada. O primeiro treino de cada um é para calibrar a carga.");
+    return;
+  }
   renderTreino(); renderStart(); window.scrollTo(0,0); avisoCiclo();
 });
 function avisoCiclo(){
   const n=cicloCount();
-  if(n===CICLO_AVISO && !S.avisos["a"+S.ciclo.n]){ S.avisos["a"+S.ciclo.n]=1; save(); notificar("Faltam 2 treinos para trocar de ficha","Comece a planejar a próxima."); alert("Faltam 2 treinos para trocar de ficha. Comece a planejar a próxima."); }
+  if(n===CICLO_AVISO && !S.avisos["a"+S.ciclo.n]){ S.avisos["a"+S.ciclo.n]=1; save(); const prox=S.ciclo.n===2?"A ficha do T3 já está pronta e entra sozinha no 15º treino.":"Comece a planejar a próxima."; notificar("Faltam 2 treinos para trocar de ficha",prox); alert("Faltam 2 treinos para trocar de ficha. "+prox); }
   if(n===CICLO_MAX && !S.avisos["c"+S.ciclo.n]){ S.avisos["c"+S.ciclo.n]=1; save(); notificar("Ciclo concluído!","Hora de trocar de ficha."); alert("Ciclo concluído! Hora de trocar de ficha."); }
 }
 async function notificar(t,b){
