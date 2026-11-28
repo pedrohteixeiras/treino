@@ -83,6 +83,7 @@ h2.sec{font:800 24px/1.2 Archivo,sans-serif;font-stretch:115%;margin:26px 4px 10
 .sets{display:flex;gap:10px}
 .set{display:flex;flex-direction:column;align-items:center;gap:4px}
 .set span{font-size:12px;color:var(--muted)}
+.set .antes{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .set input{width:52px;height:52px;padding:0;text-align:center;border:2px solid var(--line);border-radius:50%;background:transparent;font:800 20px/1 Archivo,sans-serif;font-stretch:75%;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
 .set input::-webkit-outer-spin-button,.set input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .set input.ok{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
@@ -567,6 +568,8 @@ function renderTreino(){
 function exBlock(id,s,r,n,i,j){
   const [nome,yt,vert]=EX[id], d=el("div",{class:"ex"});
   const last=lastLoad(id);
+  // repetições de cada série no último treino em que este exercício foi anotado
+  const antes=(()=>{ const h=exHist(id); for(let k=h.length-1;k>=0;k--) if(Array.isArray(h[k].r) && h[k].r.some(x=>x!=null)) return h[k]; return null; })();
   d.innerHTML=`<div class="ex-head"><h4 class="ex-name">${i+1}${j?"b":"a"}. ${esc(nome)}</h4><span class="ex-sets">${s} × ${r}</span></div>
    <label class="ajuste"><span>Ajuste</span><input maxlength="80" placeholder="+ adicionar (furo, banco, placa)" aria-label="Ajuste do aparelho de ${esc(nome)}" value="${esc((S.ajustes||{})[id]||"")}"></label>
    ${DICA[id]?`<div class="dica">${esc(DICA[id])}</div>`:""}
@@ -585,7 +588,7 @@ function exBlock(id,s,r,n,i,j){
   };
   for(let k=0;k<n;k++){
     const key=`${i}${j}-${k}`, wrap=el("label",{class:"set"});
-    wrap.innerHTML=`<span>Série ${k+1}</span><input type="number" inputmode="numeric" min="0" max="${REP_MAX}" step="1" placeholder="–" aria-label="Repetições da série ${k+1} de ${esc(nome)}">`;
+    wrap.innerHTML=`<span>Série ${k+1}</span><input type="number" inputmode="numeric" min="0" max="${REP_MAX}" step="1" placeholder="–" aria-label="Repetições da série ${k+1} de ${esc(nome)}"><small class="antes">${antes?`antes: ${antes.r[k]!=null?esc(antes.r[k]):"–"}`:"&nbsp;"}</small>`;
     const ri=wrap.querySelector("input"); const v=S.reps[F][key];
     if(v){ ri.value=v; ri.classList.add("ok"); }
     ri.addEventListener("change",()=>{
