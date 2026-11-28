@@ -173,7 +173,6 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 .dlg .acts .btn.dark{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:var(--r-pill);z-index:20;font-weight:600;display:none;max-width:90vw}
-.teste-alarme{margin-top:12px}.teste-alarme p{margin:8px 4px 0;font-size:14px}
 details.tips summary{font:700 16px/1.2 Archivo,sans-serif;cursor:pointer;padding:4px 0}
 details.tips li{margin:8px 0;line-height:1.45}
 [hidden]{display:none!important}
@@ -205,7 +204,6 @@ details.tips li{margin:8px 0;line-height:1.45}
     <div class="meta-row"><span id="progress"></span><button class="link" id="reset">Zerar séries</button></div>
     <main id="list"></main>
     <button class="btn big" id="concluir">Concluir treino</button>
-    <div class="teste-alarme"><button class="btn" id="testarAlarme">Testar som e vibração</button><p class="muted" id="testeRes" role="status"></p></div>
     <details class="tips card">
       <summary>Como executar</summary>
       <ul>
@@ -1106,14 +1104,6 @@ function alarme(){
   }catch(e){}
   return vib;
 }
-// teste do alarme: toca e vibra na hora, e diz o que o navegador respondeu
-$("testarAlarme").onclick=()=>{
-  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
-  const v=alarme(), samsung=/SamsungBrowser/.test(navigator.userAgent);
-  $("testeRes").textContent = v==="ok" ? "O navegador mandou o celular vibrar. Se não sentiu nada, a vibração está desligada ou no mínimo nas configurações do Android (Sons e vibração → Intensidade da vibração)."
-    : v==="recusada" ? "O navegador recusou a vibração nesta página. Toque em qualquer lugar do app e teste de novo."
-    : samsung ? "O Samsung Internet não deixa a página vibrar. Abra o app pelo Chrome." : "Este navegador não permite vibrar. Abra o app pelo Chrome.";
-};
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.t));
 $("stop").onclick=()=>{ clearInterval(tInt); tInt=null; telaAcesa(precisaTela()); $("clock").textContent="0:00"; $("clock").className="clock"; $("tlabel").textContent="Descanso"; };
 
