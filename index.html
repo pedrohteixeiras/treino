@@ -214,10 +214,10 @@ details.tips li{margin:8px 0;line-height:1.45}
         <li><b>Progressão:</b> anote as repetições de cada série. Ao subir a carga, mantenha por pelo menos 2 treinos. Fechou todas as séries no topo da faixa de novo, o app avisa para subir: +2 kg de cada lado nas anilhas, o próximo halter ou o próximo peso da máquina.</li>
         <li><b>Dor:</b> sentiu dor num exercício, toque em <i>Senti dor</i>. O app não sugere subir a carga até você treinar sem dor.</li>
         <li><b>Ajuste do aparelho:</b> anote no campo <i>Ajuste</i> o furo, o banco ou a placa. Fica salvo para os próximos treinos.</li>
-        <li><b>Leg press:</b> pés altos e afastados, desça fundo sem o quadril descolar do banco. Só suba a carga se o joelho estiver sem dor.</li>
-        <li><b>Stiff com barra:</b> quadril para trás, coluna neutra, barra rente às pernas.</li>
-        <li><b>Sumô:</b> base afastada, pontas dos pés para fora, desça fundo.</li>
-        <li><b>Panturrilha:</b> desça até alongar bem e pause embaixo. No step, a carga máxima é 20 kg: depois disso, aumente a pausa embaixo para 3 s.</li>
+        <li><b>Hack:</b> costas apoiadas, desça fundo controlando, joelhos na linha dos pés. Com dor no joelho, não suba a carga.</li>
+        <li><b>Stiff com halteres:</b> quadril para trás, coluna neutra, halteres rentes às coxas, desça até alongar o posterior.</li>
+        <li><b>Supino com barra:</b> sempre com as travas e 1–2 repetições na reserva (você treina sozinho).</li>
+        <li><b>Panturrilha:</b> desça até alongar bem e pause embaixo. No step, uma perna por vez com o halter do mesmo lado.</li>
         <li><b>Frequência:</b> 3x/semana alternando as fichas (A-B-A e, na semana seguinte, B-A-B). Na semana de 4 treinos, A-B-A-B. Até uns 55–60 min por treino.</li>
       </ul>
     </details>
@@ -335,7 +335,19 @@ const EX = {
   roscainc:["Rosca com halteres no banco inclinado","IoxqjVqb9Cg"],
   roscascott:["Rosca Scott com halteres","4bsKl9cMFCs"],
   supincmaq:["Supino inclinado na máquina","BQUTDJgOnvw"],
-  remadacurv:["Remada curvada com halteres (em pé)","5ySFLSWP7XU"]
+  remadacurv:["Remada curvada com halteres (em pé)","5ySFLSWP7XU"],
+  abdremador:["Abdominal remador no solo","xvS-hw6dEGI"],
+  supinobarra:["Supino reto com barra","pCPyqW60Wuk"],
+  crucinv:["Crucifixo inverso com halteres (banco inclinado)","GBaQKz41Kk0"],
+  mesaflex:["Mesa flexora","8Nat6GRiEoc"],
+  pantuni:["Panturrilha unilateral no step com halter","c3d4KOnfrNg"],
+  pullover:["Pullover com halter no chão","AVBjI4zsJTM"],
+  concentrada:["Rosca concentrada","azpBXHDxCRk"],
+  lateralpolia:["Elevação lateral na polia","5zn4q1z4IVk"],
+  goblet:["Agachamento goblet com halter","NeXCg7gyHyY"],
+  pantleg:["Panturrilha no leg press","Ua7jx6wKyMw"],
+  remadamaq:["Remada sentada (máquina ou polia baixa)","dUy0chKG-yo"],
+  abdbici:["Abdominal bicicleta","pIaXc4aH1VY"]
 };
 const DICA = {
   legpress:"Pés altos e afastados · joelhos na linha dos pés · não trave no final · com dor no joelho, não suba a carga",
@@ -374,12 +386,25 @@ const DICA = {
   roscainc:"Banco inclinado (~45°) · braços pendurados atrás da linha do corpo · cotovelos fixos · desça até estender",
   roscascott:"Axila encostada no apoio · desça até quase estender o cotovelo, devagar · suba sem tirar o braço do apoio · pode alternar os braços",
   supincmaq:"Assento com as alças na altura do alto do peito · costas e cabeça no encosto · não suba os ombros · desça controlando · rest-pause na última série",
+  abdremador:"Deitado, braços acima da cabeça · suba o tronco e traga os joelhos ao peito ao mesmo tempo · volte devagar sem encostar tudo no chão",
+  supinobarra:"Use as travas de segurança · escápulas juntas no banco · desça a barra até o meio do peito · deixe 1–2 reps na reserva",
+  crucinv:"Peito apoiado no banco inclinado · braços quase estendidos · abra os braços para os lados até a linha do ombro · aperte as escápulas",
+  mesaflex:"Joelho alinhado ao eixo da máquina · quadril colado no banco · flexione até o máximo · volte devagar até alongar",
+  pantuni:"Uma perna por vez, halter do mesmo lado · segure no apoio com a outra mão · desça até alongar bem · pause embaixo · suba o máximo",
+  pullover:"Deitado no chão, joelhos dobrados · halter com as duas mãos sobre o peito · leve para trás da cabeça até encostar de leve no chão · volte até a linha do peito",
+  concentrada:"Sentado no banco, cotovelo apoiado na parte interna da coxa · desça até quase estender · suba sem mexer o ombro",
+  lateralpolia:"Polia baixa, um cabo em cada mão (cruzados) · cotovelos levemente dobrados · suba até a linha do ombro · desça devagar",
+  goblet:"Halter em pé junto ao peito · pés na largura dos ombros · desça fundo com o tronco firme · joelhos na linha dos pés",
+  pantleg:"Pontas dos pés na borda da plataforma · joelhos quase estendidos (sem travar) · desça até alongar · pause embaixo · empurre o máximo",
+  remadamaq:"Peito apoiado (ou tronco firme) · puxe os cotovelos para trás · aperte as escápulas · segure 1 s · volte até alongar",
+  abdbici:"Lombar no chão · leve o cotovelo em direção ao joelho oposto, alternando · sem puxar o pescoço · conte cada lado como 1",
   remadacurv:"Joelhos levemente dobrados · tronco inclinado e costas retas · puxe os cotovelos para trás, rente ao corpo · desça em 2 s até alongar"
 };
 // técnicas (só na última série ou em todas as repetições, conforme o tipo)
 const TEC = {
   tribarra:"rp", abdutora:"rp", flexora:"rp", facepull:"rp", supincmaq:"rp",
-  pantstep:"iso2", pantsent:"iso2", remada:"iso1"
+  pantstep:"iso2", pantsent:"iso2", remada:"iso1",
+  mesaflex:"rp", lateralpolia:"rp", remadamaq:"iso1", pantuni:"iso2", pantleg:"iso2"
 };
 const TEC_TXT = {
   rp:"Rest-pause na última série: ao terminar, descanse 15 s e faça mais repetições até quase falhar. Anote só as reps antes da pausa.",
@@ -389,7 +414,7 @@ const TEC_TXT = {
 // tipo de carga: anilha (+2 kg de cada lado), halter (próximo halter) ou pino (próximo peso da máquina)
 const TIPO = {legpress:"anilha",smith:"anilha",supincbarra:"anilha",stiffbarra:"anilha",pantsent:"anilha",hack:"anilha",
   stiff:"halter",supinoreto:"halter",roscadireta:"halter",desenvhalt:"halter",ponte:"halter",lateral:"halter",pantstep:"halter",
-  inversa:"halter",supinoinc:"halter",remada:"halter",frontal:"halter",sumo:"halter",encolh:"halter",franceshalt:"halter",roscainc:"halter",roscascott:"halter",remadacurv:"halter",supincmaq:"pino",voador:"pino",
+  inversa:"halter",supinoinc:"halter",remada:"halter",frontal:"halter",sumo:"halter",encolh:"halter",franceshalt:"halter",roscainc:"halter",roscascott:"halter",remadacurv:"halter",supincmaq:"pino",martelo:"halter",supinobarra:"anilha",crucinv:"halter",mesaflex:"pino",pantuni:"halter",pullover:"halter",concentrada:"halter",lateralpolia:"pino",goblet:"halter",pantleg:"anilha",remadamaq:"pino",voador:"pino",
   puxneutra:"pino",tribarra:"pino",abdutora:"pino",flexora:"pino",facepull:"pino",frances:"pino",hipthrust:"pino",puxada:"pino",desenv:"pino",tricorda:"pino"};
 function proxima(id,v){
   const t=TIPO[id];
@@ -409,7 +434,7 @@ const MAXCARGA = {pantstep:20};
 // carga de manutenção: o app não sugere aumentar (abdutora: lesão anterior no púbis)
 const MANUTENCAO = {abdutora:"Carga de manutenção por causa do púbis: mantenha a carga e faça as repetições com controle. O app não sugere aumentar."};
 // cargas iniciais dos exercícios novos do T3 (os que continuam seguem com a carga do último treino)
-const SUGESTAO_C3 = {roscascott:"10", remadacurv:"12.5", supincmaq:""};
+const SUGESTAO_C3 = {roscascott:"10", remadacurv:"12.5", supincmaq:"", mesaflex:"50"};
 const HALTERES = [1,2,3,4,5,6,7,8,9,10,12.5,15,17.5,20,22.5,25,27.5,30];
 // Ficha do Ciclo 1 (T1), mantida até completar 15 treinos
 const FICHAS_C1 = {
@@ -429,16 +454,15 @@ const FICHAS_C2 = {
      [["flexora","3","10–12",3],["infra","3","12–15",3]],[["remada","3","8–12",3],["franceshalt","3","10–12",3]],
      [["facepull","3","12–15",3],["sumo","3","8–12",3]],[["pantsent","3","12–15",3],["encolh","3","10–12",3]]]
 };
-// Ficha do Ciclo 3 (T3) — montada em 28/11/2026; entra sozinha no 15º treino do T2
-// trocas: rosca direta → rosca Scott; supino inclinado com barra → supino inclinado na máquina;
-// elevação frontal → elevação lateral (ombro lateral com pouco volume); encolhimento → remada curvada (mais costas)
+// Ficha do Ciclo 3 (T3) — montada em 28/11/2026 e revisada em 10/12/2026 (no 3º treino do T3), a pedido do Pedro:
+// nenhum exercício nas duas fichas, nenhum com 3 ciclos seguidos, abdominais trocados, duplas que a academia permite.
 const FICHAS_C3 = {
-  A:[[["legpress","3","8–12",3],["crunch","3","12–15",3]],[["puxneutra","3","8–12",3],["desenvhalt","3","8–12",3]],
-     [["supinoreto","3","8–12",3],["stiffbarra","3","8–12",3]],[["lateral","3","10–15",3],["voador","3","10–12",3]],
-     [["tribarra","3","10–12",3],["roscascott","3","10–12",3]],[["abdutora","3","12–15",3],["pantstep","3","15–20",3]]],
-  B:[[["smith","3","8–12",3],["lateral","3","10–15",3]],[["supincmaq","3","8–12",3],["roscainc","3","10–12",3]],
-     [["flexora","3","10–12",3],["infra","3","12–15",3]],[["remada","3","8–12",3],["franceshalt","3","10–12",3]],
-     [["facepull","3","12–15",3],["sumo","3","8–12",3]],[["pantsent","3","12–15",3],["remadacurv","3","8–12",3]]]
+  A:[[["hack","3","8–12",3],["abdremador","3","12–15",3]],[["puxneutra","3","8–12",3],["desenvhalt","3","8–12",3]],
+     [["supinobarra","3","8–12",3],["crucinv","3","12–15",3]],[["voador","3","10–12",3],["remadacurv","3","8–12",3]],
+     [["tribarra","3","10–12",3],["martelo","3","10–12",3]],[["mesaflex","3","10–12",3],["pantuni","3","12–15",3]]],
+  B:[[["smith","3","8–12",3],["pullover","3","10–12",3]],[["supincmaq","3","8–12",3],["stiff","3","8–12",3]],
+     [["concentrada","3","10–12",3],["franceshalt","3","10–12",3]],[["lateralpolia","3","12–15",3],["goblet","3","10–12",3]],
+     [["pantleg","3","12–15",3],["ponte","3","10–15",3]],[["remadamaq","3","8–12",3],["abdbici","3","12–15",3]]]
 };
 const fichasDoCiclo = () => S.v<2 ? FICHAS_C1 : (S.ciclo && S.ciclo.n>=3 ? FICHAS_C3 : FICHAS_C2);
 let FICHAS = FICHAS_C2;
@@ -525,6 +549,10 @@ const AJUSTES_INICIAIS = {
   flexora:"Se for a mesa flexora: placa 10 (50 kg) · encosto com 2 furos aparecendo"
 };
 function completarCampos(){
+  if(S.v>=2 && S.ciclo && S.ciclo.n===3 && !(S.avisos||{}).t3rev){
+    for(const id in SUGESTAO_C3) if((S.loads[id]==null || S.loads[id]==="") && SUGESTAO_C3[id]) S.loads[id]=SUGESTAO_C3[id];
+    S.avisos=S.avisos||{}; S.avisos.t3rev=1;
+  }
   if(!S.ajustes || typeof S.ajustes!=="object" || Array.isArray(S.ajustes)) S.ajustes=Object.assign({},AJUSTES_INICIAIS);
   if(!S.dor || typeof S.dor!=="object" || Array.isArray(S.dor)) S.dor={A:{},B:{}};
   S.dor.A=S.dor.A||{}; S.dor.B=S.dor.B||{};
