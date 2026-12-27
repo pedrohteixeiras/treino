@@ -90,13 +90,15 @@ h2.sec{font:800 24px/1.2 Archivo,sans-serif;font-stretch:115%;margin:26px 4px 10
 input.err{border-color:var(--bad)!important;color:var(--bad)!important;background:transparent!important}
 .load small.aviso{color:var(--bad)}
 .alerta{margin-top:12px;padding:11px 14px;border-radius:var(--r-md);font-size:14px;font-weight:600;line-height:1.4}
-.alerta.up{background:var(--accent);color:var(--on-accent)}
+.alerta.up{background:#3DF08A;color:#06210F;font-size:16px}
+.alerta.up b{display:block;font-size:20px;font-weight:800;line-height:1.2;margin-bottom:4px}
 .alerta.info{background:var(--surface2)}
 .alerta.stall{background:var(--warn-bg);color:var(--warn-ink)}
 .btn{border:1.5px solid var(--line);background:transparent;border-radius:var(--r-pill);padding:10px 16px;cursor:pointer;font-weight:600;font-size:14px;min-height:44px}
 .btn.dark{background:var(--active);color:var(--ink);border-color:var(--active)}
 .btn.big{width:100%;padding:18px;font:800 20px/1 Archivo,sans-serif;font-stretch:115%;background:var(--accent);color:var(--on-accent);border-color:var(--accent);margin-top:18px}
 .btn.danger{color:var(--bad)}
+.travado .set input,.travado .load input{opacity:.55}
 .dorbtn[aria-pressed="true"]{background:var(--bad);border-color:var(--bad);color:var(--on-accent)}
 .ajuste{display:flex;align-items:center;gap:8px;margin-top:8px}
 .ajuste span{font-size:14px;color:var(--muted);flex:none}
@@ -120,6 +122,7 @@ input.err{border-color:var(--bad)!important;color:var(--bad)!important;backgroun
 .tlabel{flex:1;min-width:0;color:var(--muted);font-size:12px;line-height:1.2}
 .timer .btn{padding:8px 12px;white-space:nowrap;min-height:42px}
 .timer .clock{min-width:72px;font-size:36px}
+@media (max-width:480px){.elapsed:not([hidden])~.tlabel{display:none}.elapsed:not([hidden])~.btn:first-of-type{margin-left:auto}}
 @media (max-width:380px){.tlabel{display:none}.timer-in{justify-content:space-between}}
 /* semana e mês: dias treinados viram anilhas amarelas */
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
@@ -215,7 +218,7 @@ details.tips li{margin:8px 0;line-height:1.45}
         <li><b>Dor:</b> sentiu dor num exercício, toque em <i>Senti dor</i>. O app não sugere subir a carga até você treinar sem dor.</li>
         <li><b>Ajuste do aparelho:</b> anote no campo <i>Ajuste</i> o furo, o banco ou a placa. Fica salvo para os próximos treinos.</li>
         <li><b>Hack:</b> costas apoiadas, desça fundo controlando, joelhos na linha dos pés. Com dor no joelho, não suba a carga.</li>
-        <li><b>Stiff com halteres:</b> quadril para trás, coluna neutra, halteres rentes às coxas, desça até alongar o posterior.</li>
+        <li><b>Levantamento terra:</b> costas retas o tempo todo, halteres rentes às pernas, suba empurrando o chão.</li>
         <li><b>Supino com barra:</b> sempre com as travas e 1–2 repetições na reserva (você treina sozinho).</li>
         <li><b>Panturrilha:</b> desça até alongar bem e pause embaixo. No step, uma perna por vez com o halter do mesmo lado.</li>
         <li><b>Frequência:</b> 3x/semana alternando as fichas (A-B-A e, na semana seguinte, B-A-B). Na semana de 4 treinos, A-B-A-B. Até uns 55–60 min por treino.</li>
@@ -231,6 +234,11 @@ details.tips li{margin:8px 0;line-height:1.45}
       <div class="days" id="days"></div>
       <p style="margin:10px 0 0" id="weekTxt"></p>
       <p class="muted" style="margin:2px 0 0" id="streakTxt"></p>
+    </div>
+    <div class="card" id="avisosCard" hidden>
+      <span class="cond" style="font-size:20px">Avisos com o app fechado</span>
+      <p class="muted" style="margin:6px 0 12px" id="avisosTxt"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" id="avisosBtn">Ativar avisos</button><button class="btn" id="avisosTeste" hidden>Testar em 10 s</button></div>
     </div>
     <div class="card" id="mesCard">
       <div class="next"><button class="btn" id="mesPrev" aria-label="Mês anterior">‹</button><span class="cond" style="font-size:20px" id="mesTitulo"></span><button class="btn" id="mesNext" aria-label="Próximo mês">›</button></div>
@@ -292,6 +300,11 @@ details.tips li{margin:8px 0;line-height:1.45}
   <div class="field"><label for="ciObs">Observação (opcional)</label><textarea id="ciObs" rows="2" maxlength="200"></textarea></div>
   <div class="acts"><button type="button" class="btn" id="ciCancel">Cancelar</button><button type="submit" class="btn dark" id="ciSave">Salvar check-in</button></div>
 </form></dialog>
+<dialog id="dlgIni"><div class="dlg">
+  <h2>Treino não iniciado</h2>
+  <p style="margin:0">Toque em iniciar para poder marcar séries, cargas e dor.</p>
+  <div class="acts"><button type="button" class="btn" id="iniCancel">Agora não</button><button type="button" class="btn dark" id="iniOk">Iniciar treino</button></div>
+</div></dialog>
 <input type="file" id="fileIn" accept="application/json,.json" hidden>
 <div class="toast" id="toast" role="status"></div>
 
@@ -347,7 +360,9 @@ const EX = {
   goblet:["Agachamento goblet com halter","NeXCg7gyHyY"],
   pantleg:["Panturrilha no leg press","Ua7jx6wKyMw"],
   remadamaq:["Remada sentada (máquina ou polia baixa)","dUy0chKG-yo"],
-  abdbici:["Abdominal bicicleta","pIaXc4aH1VY"]
+  abdbici:["Abdominal bicicleta","pIaXc4aH1VY"],
+  terrahalt:["Levantamento terra com halteres","xgozP_s8glw"],
+  lateralsent:["Elevação lateral sentado com halteres","4cFpu_wwmx0"]
 };
 const DICA = {
   legpress:"Pés altos e afastados · joelhos na linha dos pés · não trave no final · com dor no joelho, não suba a carga",
@@ -393,6 +408,8 @@ const DICA = {
   pantuni:"Uma perna por vez, halter do mesmo lado · segure no apoio com a outra mão · desça até alongar bem · pause embaixo · suba o máximo",
   pullover:"Deitado no chão, joelhos dobrados · halter com as duas mãos sobre o peito · leve para trás da cabeça até encostar de leve no chão · volte até a linha do peito",
   concentrada:"Sentado no banco, cotovelo apoiado na parte interna da coxa · desça até quase estender · suba sem mexer o ombro",
+  terrahalt:"Halteres ao lado das pernas · dobre joelhos e quadril juntos, peito aberto e costas retas · desça até o meio da canela · suba empurrando o chão",
+  lateralsent:"Sentado na ponta do banco, costas retas · cotovelos levemente dobrados · suba até a linha do ombro, sem embalo · desça devagar",
   lateralpolia:"Polia baixa, um cabo em cada mão (cruzados) · cotovelos levemente dobrados · suba até a linha do ombro · desça devagar",
   goblet:"Halter em pé junto ao peito · pés na largura dos ombros · desça fundo com o tronco firme · joelhos na linha dos pés",
   pantleg:"Pontas dos pés na borda da plataforma · joelhos quase estendidos (sem travar) · desça até alongar · pause embaixo · empurre o máximo",
@@ -414,7 +431,7 @@ const TEC_TXT = {
 // tipo de carga: anilha (+2 kg de cada lado), halter (próximo halter) ou pino (próximo peso da máquina)
 const TIPO = {legpress:"anilha",smith:"anilha",supincbarra:"anilha",stiffbarra:"anilha",pantsent:"anilha",hack:"anilha",
   stiff:"halter",supinoreto:"halter",roscadireta:"halter",desenvhalt:"halter",ponte:"halter",lateral:"halter",pantstep:"halter",
-  inversa:"halter",supinoinc:"halter",remada:"halter",frontal:"halter",sumo:"halter",encolh:"halter",franceshalt:"halter",roscainc:"halter",roscascott:"halter",remadacurv:"halter",supincmaq:"pino",martelo:"halter",supinobarra:"anilha",crucinv:"halter",mesaflex:"pino",pantuni:"halter",pullover:"halter",concentrada:"halter",lateralpolia:"pino",goblet:"halter",pantleg:"anilha",remadamaq:"pino",voador:"pino",
+  inversa:"halter",supinoinc:"halter",remada:"halter",frontal:"halter",sumo:"halter",encolh:"halter",franceshalt:"halter",roscainc:"halter",roscascott:"halter",remadacurv:"halter",supincmaq:"pino",terrahalt:"halter",lateralsent:"halter",martelo:"halter",supinobarra:"anilha",crucinv:"halter",mesaflex:"pino",pantuni:"halter",pullover:"halter",concentrada:"halter",lateralpolia:"pino",goblet:"halter",pantleg:"anilha",remadamaq:"pino",voador:"pino",
   puxneutra:"pino",tribarra:"pino",abdutora:"pino",flexora:"pino",facepull:"pino",frances:"pino",hipthrust:"pino",puxada:"pino",desenv:"pino",tricorda:"pino"};
 function proxima(id,v){
   const t=TIPO[id];
@@ -430,11 +447,12 @@ const SUGESTAO_C2 = {legpress:"80",puxneutra:"40",stiff:"20",supinoreto:"20",ros
   hack:"40",inversa:"9",supinoinc:"20",remada:"12",flexora:"80",frances:"12.5",frontal:"8",facepull:"17.5",sumo:"22.5",pantsent:"50",encolh:"12",
   stiffbarra:"40",smith:"30",supincbarra:"40",franceshalt:"12",roscainc:"9"};
 // carga máxima possível em alguns exercícios (depois disso, progride pela pausa)
-const MAXCARGA = {pantstep:20};
+const MAXCARGA = {pantstep:20, ponte:20};
+const MAXTXT = {pantstep:"aumente a pausa embaixo para 3 s", ponte:"segure 3 s em cima em cada repetição. Quando isso ficar fácil, faça com uma perna por vez, com o mesmo peso (só se o púbis estiver sem dor)"};
 // carga de manutenção: o app não sugere aumentar (abdutora: lesão anterior no púbis)
 const MANUTENCAO = {abdutora:"Carga de manutenção por causa do púbis: mantenha a carga e faça as repetições com controle. O app não sugere aumentar."};
 // cargas iniciais dos exercícios novos do T3 (os que continuam seguem com a carga do último treino)
-const SUGESTAO_C3 = {roscascott:"10", remadacurv:"12.5", supincmaq:"", mesaflex:"50"};
+const SUGESTAO_C3 = {roscascott:"10", remadacurv:"12.5", supincmaq:"", mesaflex:"50", lateralsent:"7"};
 const HALTERES = [1,2,3,4,5,6,7,8,9,10,12.5,15,17.5,20,22.5,25,27.5,30];
 // Ficha do Ciclo 1 (T1), mantida até completar 15 treinos
 const FICHAS_C1 = {
@@ -456,12 +474,13 @@ const FICHAS_C2 = {
 };
 // Ficha do Ciclo 3 (T3) — montada em 28/11/2026 e revisada em 10/12/2026 (no 3º treino do T3), a pedido do Pedro:
 // nenhum exercício nas duas fichas, nenhum com 3 ciclos seguidos, abdominais trocados, duplas que a academia permite.
+// 27/12/2026: stiff com halteres → levantamento terra com halteres; elevação lateral na polia (pesada demais) → sentado com halteres.
 const FICHAS_C3 = {
   A:[[["hack","3","8–12",3],["abdremador","3","12–15",3]],[["puxneutra","3","8–12",3],["desenvhalt","3","8–12",3]],
      [["supinobarra","3","8–12",3],["crucinv","3","12–15",3]],[["voador","3","10–12",3],["remadacurv","3","8–12",3]],
      [["tribarra","3","10–12",3],["martelo","3","10–12",3]],[["mesaflex","3","10–12",3],["pantuni","3","12–15",3]]],
-  B:[[["smith","3","8–12",3],["pullover","3","10–12",3]],[["supincmaq","3","8–12",3],["stiff","3","8–12",3]],
-     [["concentrada","3","10–12",3],["franceshalt","3","10–12",3]],[["lateralpolia","3","12–15",3],["goblet","3","10–12",3]],
+  B:[[["smith","3","8–12",3],["pullover","3","10–12",3]],[["supincmaq","3","8–12",3],["terrahalt","3","8–12",3]],
+     [["concentrada","3","10–12",3],["franceshalt","3","10–12",3]],[["lateralsent","3","12–15",3],["goblet","3","10–12",3]],
      [["pantleg","3","12–15",3],["ponte","3","10–15",3]],[["remadamaq","3","8–12",3],["abdbici","3","12–15",3]]]
 };
 const fichasDoCiclo = () => S.v<2 ? FICHAS_C1 : (S.ciclo && S.ciclo.n>=3 ? FICHAS_C3 : FICHAS_C2);
@@ -549,9 +568,9 @@ const AJUSTES_INICIAIS = {
   flexora:"Se for a mesa flexora: placa 10 (50 kg) · encosto com 2 furos aparecendo"
 };
 function completarCampos(){
-  if(S.v>=2 && S.ciclo && S.ciclo.n===3 && !(S.avisos||{}).t3rev){
+  if(S.v>=2 && S.ciclo && S.ciclo.n===3 && (S.avisos||{}).t3rev!==2){
     for(const id in SUGESTAO_C3) if((S.loads[id]==null || S.loads[id]==="") && SUGESTAO_C3[id]) S.loads[id]=SUGESTAO_C3[id];
-    S.avisos=S.avisos||{}; S.avisos.t3rev=1;
+    S.avisos=S.avisos||{}; S.avisos.t3rev=2;
   }
   if(!S.ajustes || typeof S.ajustes!=="object" || Array.isArray(S.ajustes)) S.ajustes=Object.assign({},AJUSTES_INICIAIS);
   if(!S.dor || typeof S.dor!=="object" || Array.isArray(S.dor)) S.dor={A:{},B:{}};
@@ -581,6 +600,7 @@ try{
 let avisouErroSalvar=false;
 function save(){
   if(BLOQUEADO) return;
+  clearTimeout(save.t); save.t=setTimeout(enviarSemana,1500);
   try{ localStorage.setItem(KEY, JSON.stringify(S)); avisouErroSalvar=false; }
   catch(e){ if(!avisouErroSalvar){ avisouErroSalvar=true; alert("Não consegui salvar seus dados neste aparelho (memória cheia ou bloqueada). Exporte um backup agora."); } }
 }
@@ -626,7 +646,7 @@ function renderTreino(){
     pair.forEach(([id,s,r,n],j)=>ss.querySelector(".body").appendChild(exBlock(id,s,r,n,i,j)));
     list.appendChild(ss);
   });
-  renderTopo(); updateProgress();
+  renderTopo(); updateProgress(); travarCampos();
 }
 function exBlock(id,s,r,n,i,j){
   const [nome,yt,vert]=EX[id], d=el("div",{class:"ex"});
@@ -647,7 +667,7 @@ function exBlock(id,s,r,n,i,j){
   S.reps[F]=S.reps[F]||{};
   const paintAlert=()=>{
     const a=alertaPara(id,r,n,i,j), box=d.querySelector(".alertbox");
-    box.innerHTML=a?`<div class="alerta ${a.t}">${a.m}</div>`:"";
+    box.innerHTML=a?`<div class="alerta ${a.t}">${a.t==="up"?`<b>${/uba para/.test(a.m)?"Hora de subir a carga":"Hora de dificultar"}</b>`:""}${a.m}</div>`:"";
   };
   for(let k=0;k<n;k++){
     const key=`${i}${j}-${k}`, wrap=el("label",{class:"set"});
@@ -723,7 +743,7 @@ function alertaPara(id,r,n,i,j){
   const hojeR=[]; for(let k=0;k<n;k++) hojeR.push((S.reps[S.ficha]||{})[`${i}${j}-${k}`]);
   if(cur!==null && cheio(hojeR)){
     const vezes = last && last.v===cur ? c+1 : 1;
-    if(MAXCARGA[id] && cur>=MAXCARGA[id]) return {t:"up",m:`${n}×${alvo} com a carga máxima (${kg(cur)} kg)! Para progredir, aumente a pausa embaixo para 3 s.`};
+    if(MAXCARGA[id] && cur>=MAXCARGA[id]) return {t:"up",m:`${n}×${alvo} com a carga máxima (${kg(cur)} kg)! Para progredir, ${MAXTXT[id]}.`};
     if(vezes>=2) return {t:"up",m:`${n}×${alvo} com ${kg(cur)} kg pelo ${vezes}º treino! No próximo, suba para ${proxima(id,cur)}.${joelho}`};
     return {t:"info",m:`${n}×${alvo} com ${kg(cur)} kg! Repita essa carga no próximo treino. Fechando de novo, aí sobe.`};
   }
@@ -731,7 +751,7 @@ function alertaPara(id,r,n,i,j){
   if(cur!==null && cur>last.v) return null; // já subiu a carga
   // 2) último treino: séries completas no topo da faixa
   if(cheio(last.r)){
-    if(MAXCARGA[id] && last.v>=MAXCARGA[id]) return {t:"up",m:`Você fechou ${n}×${alvo} com a carga máxima (${kg(last.v)} kg). Aumente a pausa embaixo para 3 s.`};
+    if(MAXCARGA[id] && last.v>=MAXCARGA[id]) return {t:"up",m:`Você fechou ${n}×${alvo} com a carga máxima (${kg(last.v)} kg). Para progredir, ${MAXTXT[id]}.`};
     if(c>=2) return {t:"up",m:`Você fechou ${n}×${alvo} com ${kg(last.v)} kg em ${c} treinos seguidos. Suba para ${proxima(id,last.v)}.${joelho}`};
     return {t:"info",m:`Você fechou ${n}×${alvo} com ${kg(last.v)} kg. Mantenha essa carga hoje; fechando de novo, o app sugere subir.`};
   }
@@ -775,7 +795,7 @@ function novoCiclo(){
   S.ciclos.push({n:S.ciclo.n,inicio:S.ciclo.inicio,fim:hoje(),total:cicloCount()});
   S.ciclo={n:S.ciclo.n+1,inicio:hoje()}; save(); renderTopo(); if(!$("tab-semana").hidden) renderSemana(); toast("Novo ciclo iniciado");
 }
-document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ S.ficha=b.dataset.f; save(); renderTreino(); });
+document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ S.ficha=b.dataset.f; if(S.sessao && !seriesInfo(S.sessao.ficha).ok) S.sessao.ficha=S.ficha; save(); renderTreino(); renderStart(); });
 $("reset").onclick=()=>{ if(confirm("Zerar as séries marcadas desta ficha?")){ S.done[S.ficha]={}; S.reps[S.ficha]={}; if(S.dor) S.dor[S.ficha]={}; save(); renderTreino(); } };
 
 // ================= INÍCIO DO TREINO =================
@@ -791,10 +811,21 @@ function renderStart(){
     $("cancelStart").onclick=()=>{ if(confirm("Cancelar o início deste treino?")){ S.sessao=null; save(); renderStart(); } };
   }else{
     r.innerHTML=`<span class="muted">Chegou na academia?</span><button class="btn dark" id="startBtn">Iniciar treino</button>`;
-    $("startBtn").onclick=()=>{ S.sessao={ficha:S.ficha,inicio:Date.now()}; save(); renderStart(); toast(`Treino iniciado às ${hm(S.sessao.inicio)}`); };
+    $("startBtn").onclick=iniciarTreino;
   }
-  $("elapsed").hidden=!s; tickElapsed(); telaAcesa(precisaTela());
+  $("elapsed").hidden=!s; tickElapsed(); telaAcesa(precisaTela()); travarCampos();
 }
+function iniciarTreino(){ S.sessao={ficha:S.ficha,inicio:Date.now()}; save(); renderStart(); toast(`Treino iniciado às ${hm(S.sessao.inicio)}`); }
+// sem "Iniciar treino", séries, carga e dor ficam travadas: tocar nelas abre a pergunta
+const TRAVA = ".set input, .load input";
+function travarCampos(){ $("list").querySelectorAll(TRAVA).forEach(x=>{ x.readOnly=!S.sessao; }); $("list").classList.toggle("travado",!S.sessao); }
+function pedirInicio(){ if(!$("dlgIni").open) $("dlgIni").showModal(); }
+$("list").addEventListener("click",e=>{
+  if(S.sessao || !e.target.closest(".set, .load label, .dorbtn")) return;
+  e.preventDefault(); e.stopPropagation(); if(document.activeElement) document.activeElement.blur(); pedirInicio();
+},true);
+$("iniCancel").onclick=()=>$("dlgIni").close();
+$("iniOk").onclick=()=>{ $("dlgIni").close(); iniciarTreino(); };
 // tela acesa enquanto o treino estiver iniciado ou o descanso estiver correndo
 // (com a tela apagada o Android ignora a vibração, mesmo que o som ainda toque)
 const precisaTela = () => !!S.sessao || !!tInt;
@@ -818,6 +849,7 @@ function paintNota(){ notaBox.querySelectorAll("button").forEach(b=>b.setAttribu
 function paintFicha(){ document.querySelectorAll("[data-cf]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.cf===ciF)); }
 document.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{ ciF=b.dataset.cf; paintFicha(); if(!editId){ const s=seriesInfo(ciF); $("ciSeries").textContent=`${s.ok} de ${s.tot}`; } });
 $("concluir").onclick=()=>{
+  if(!S.sessao){ pedirInicio(); return; }
   editId=null; ciF=S.ficha; ciNota=4; $("dlgTitle").textContent="Concluir treino"; $("ciExBox").hidden=true; $("ciEx").innerHTML="";
   $("ciData").value=hoje(); $("ciObs").value="";
   const s=seriesInfo(ciF); $("ciSeries").textContent=`${s.ok} de ${s.tot}`;
@@ -1143,15 +1175,19 @@ function renderAnterior(){
 
 // ================= TIMER =================
 let tEnd=0,tInt=null,actx=null;
+const ALARME_ATRASO_MS=3000;
+function pararVibracao(){ try{ navigator.vibrate&&navigator.vibrate(0); }catch(e){} }
 function startTimer(sec,label){
-  tEnd=Date.now()+sec*1000; $("tlabel").textContent=label||"Descanso";
+  pararVibracao(); cancelarPush();
+  tEnd=Date.now()+sec*1000; $("tlabel").textContent=label||"Descanso"; agendarPush(sec);
   clearInterval(tInt); tInt=setInterval(tick,250); tick(); telaAcesa(true);
   try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }catch(e){}
 }
 function tick(){
   const left=Math.ceil((tEnd-Date.now())/1000), c=$("clock");
   if(left<=0){ clearInterval(tInt); tInt=null; c.textContent="0:00"; c.className="clock over"; $("tlabel").textContent="Próxima série";
-    alarme(); setTimeout(()=>{ if(!tInt) telaAcesa(precisaTela()); },6000); return; }
+    // se o celular pausou o app e o descanso já acabou faz tempo, não toca nem vibra fora de hora
+    pushId=null; if(Date.now()-tEnd<=ALARME_ATRASO_MS) alarme(); setTimeout(()=>{ if(!tInt) telaAcesa(precisaTela()); },6000); return; }
   c.className="clock run"; c.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
 }
 // fim do descanso: vibração longa (três pulsos de 0,8 s e um de 1,5 s, ~4,4 s no total) e três bipes fortes
@@ -1162,7 +1198,7 @@ function alarme(){
   alarme.ultimo=vib;
   // página escondida ou vibração recusada: avisa por notificação do sistema (só se já houver permissão)
   try{
-    if((document.visibilityState!=="visible" || vib!=="ok") && "Notification" in window && Notification.permission==="granted" && navigator.serviceWorker)
+    if(!pushAtivo() && (document.visibilityState!=="visible" || vib!=="ok") && "Notification" in window && Notification.permission==="granted" && navigator.serviceWorker)
       navigator.serviceWorker.getRegistration().then(reg=>reg && reg.showNotification("Descanso acabou",{body:"Hora da próxima série.",tag:"descanso",renotify:true,vibrate:VIBRA,icon:"icon-192.png"})).catch(()=>{});
   }catch(e){}
   if(!actx) return vib;
@@ -1178,7 +1214,68 @@ function alarme(){
   return vib;
 }
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.t));
-$("stop").onclick=()=>{ clearInterval(tInt); tInt=null; telaAcesa(precisaTela()); $("clock").textContent="0:00"; $("clock").className="clock"; $("tlabel").textContent="Descanso"; };
+$("stop").onclick=()=>{ clearInterval(tInt); tInt=null; pararVibracao(); cancelarPush(); telaAcesa(precisaTela()); $("clock").textContent="0:00"; $("clock").className="clock"; $("tlabel").textContent="Descanso"; };
+
+// ================= AVISOS COM O APP FECHADO (Web Push) =================
+// O servidor (pasta api/) só recebe o endereço de notificação deste aparelho, a meta semanal e as DATAS dos
+// treinos recentes. Cargas, repetições e anotações nunca saem do celular.
+const KEY_AVISOS="treinoAB.v1.avisos";
+let pushSub=null, pushId=null, pushChave=null, pushSemana=false;
+const temPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushAtivo = () => !!pushSub;
+function postar(rota,corpo){ return fetch("api/"+rota,{method:"POST",keepalive:true,headers:{"content-type":"application/json"},body:JSON.stringify(corpo)}); }
+function agendarPush(seg){
+  pushId=null; if(!pushSub) return;
+  pushId=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  postar("descanso",{sub:pushSub,seg,id:pushId}).catch(()=>{});
+}
+function cancelarPush(){ if(pushSub && pushId) postar("descanso",{sub:pushSub,id:pushId,cancelar:true}).catch(()=>{}); pushId=null; }
+let semanaEnviada="";
+function enviarSemana(){
+  if(!pushSub || !pushSemana || BLOQUEADO) return;
+  const lim=new Date(); lim.setDate(lim.getDate()-14); const de=iso(lim);
+  const corpo={sub:pushSub,meta:S.meta,treinos:S.checkins.map(c=>c.date).filter(d=>d>=de).sort()}, j=JSON.stringify(corpo);
+  if(j===semanaEnviada) return;
+  postar("semana",corpo).then(r=>{ if(r.ok) semanaEnviada=j; }).catch(()=>{});
+}
+function chaveBytes(b){ const t=atob((b+"=".repeat((4-b.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(t,c=>c.charCodeAt(0)); }
+function renderAvisos(){
+  const card=$("avisosCard"); card.hidden=!pushChave; if(!pushChave) return;
+  $("avisosBtn").hidden=!temPush; $("avisosBtn").textContent=pushSub?"Desativar avisos":"Ativar avisos"; $("avisosTeste").hidden=!pushSub;
+  $("avisosTxt").textContent = !temPush ? "Para receber avisos no iPhone, abra o app pelo ícone da tela inicial."
+    : pushSub ? "Ativos: fim do descanso"+(pushSemana?" e um lembrete à noite quando a meta da semana estiver em risco.":".")
+    : Notification.permission==="denied" ? "As notificações estão bloqueadas. Libere nos ajustes do celular e volte aqui."
+    : "Receba o fim do descanso"+(pushSemana?" e um lembrete à noite quando a meta da semana estiver em risco.":" mesmo com o app fechado.");
+}
+async function iniciarAvisos(){
+  try{
+    const r=await fetch("api/chave",{cache:"no-store"}); if(!r.ok) return;
+    const j=await r.json(); if(!j || !j.chave) return;
+    pushChave=j.chave; pushSemana=!!j.semana;
+    let ligado=false; try{ ligado=localStorage.getItem(KEY_AVISOS)==="1"; }catch(e){}
+    if(temPush && ligado && Notification.permission==="granted"){ const reg=await navigator.serviceWorker.ready; const a=await reg.pushManager.getSubscription(); pushSub=a?a.toJSON():null; }
+    renderAvisos(); enviarSemana();
+  }catch(e){}
+}
+$("avisosBtn").onclick=async()=>{
+  try{
+    if(pushSub){
+      const velho=pushSub; pushSub=null; pushId=null; semanaEnviada=""; try{ localStorage.removeItem(KEY_AVISOS); }catch(e){}
+      postar("semana",{sub:velho,apagar:true}).catch(()=>{});
+      const reg=await navigator.serviceWorker.ready, a=await reg.pushManager.getSubscription(); if(a) await a.unsubscribe();
+      renderAvisos(); toast("Avisos desativados"); return;
+    }
+    if(await Notification.requestPermission()!=="granted"){ renderAvisos(); return; }
+    const reg=await navigator.serviceWorker.ready;
+    const a=await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chaveBytes(pushChave)});
+    pushSub=a.toJSON(); try{ localStorage.setItem(KEY_AVISOS,"1"); }catch(e){}
+    renderAvisos(); enviarSemana(); toast("Avisos ativados");
+  }catch(e){ pushSub=null; renderAvisos(); alert("Não consegui ativar os avisos. Verifique a internet e tente de novo."); }
+};
+$("avisosTeste").onclick=async()=>{
+  try{ const r=await postar("descanso",{sub:pushSub,seg:10,id:"teste"+Date.now().toString(36)}); if(!r.ok) throw 0; toast("Feche o app: o aviso chega em 10 s"); }
+  catch(e){ alert("O servidor não respondeu. Confira a internet e tente de novo."); }
+};
 
 // ================= FALHA AO LER OS DADOS =================
 function baixar(nome, texto){
@@ -1200,6 +1297,7 @@ renderFalha(); renderTreino(); renderStart(); renderBackupInfo();
 // pede ao navegador para não apagar os dados do app quando faltar espaço
 try{ navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(()=>{}); }catch(e){}
 if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+iniciarAvisos();
 </script>
 </body>
 </html>
