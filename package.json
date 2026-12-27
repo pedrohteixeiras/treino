@@ -1,0 +1,14 @@
+{
+  "name": "treino",
+  "private": true,
+  "type": "module",
+  "description": "Dependências das funções em api/ (avisos com o app fechado). O app em si não usa build.",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1",
+    "@vercel/functions": "^4.0.8",
+    "web-push": "^4.0.0"
+  }
+}
