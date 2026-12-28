@@ -677,13 +677,19 @@ function exBlock(id,s,r,n,i,j){
     wrap.innerHTML=`<span>Série ${k+1}</span><input type="number" inputmode="numeric" min="0" max="${REP_MAX}" step="1" placeholder="–" aria-label="Repetições da série ${k+1} de ${esc(nome)}"><small class="antes">${antes?`antes: ${antes.r[k]!=null?esc(antes.r[k]):"–"}`:"&nbsp;"}</small>`;
     const ri=wrap.querySelector("input"); const v=S.reps[F][key];
     if(v){ ri.value=v; ri.classList.add("ok"); }
+    // no iPhone o "change" só vem ao sair do campo: sem isto o descanso começava atrasado e tocava fora de hora
+    let espera=null;
+    ri.addEventListener("input",()=>{ clearTimeout(espera); if(ri.value.trim()) espera=setTimeout(()=>{ if(ri.isConnected) ri.dispatchEvent(new Event("change")); },1200); });
     ri.addEventListener("change",()=>{
+      clearTimeout(espera);
       const was=!!S.done[F][key], val=ri.value.trim();
       if(ri.validity && ri.validity.badInput || (val && !repOk(val))){ ri.classList.add("err"); ri.classList.remove("ok"); toast(`Repetições: número inteiro de 0 a ${REP_MAX}. Não foi salvo.`); return; }
       ri.classList.remove("err");
       if(val){ S.reps[F][key]=val; S.done[F][key]=true; } else { delete S.reps[F][key]; delete S.done[F][key]; }
       ri.classList.toggle("ok",!!val); save(); updateProgress(); paintAlert();
-      if(val && !was && j===1) startTimer(i===5?40:50,`Superset ${i+1}`);
+      const fim=seriesInfo(F);
+      if(fim.ok>=fim.tot) pararDescanso();
+      else if(val && !was && j===1) startTimer(i===5?40:50,`Superset ${i+1}`);
     });
     sets.appendChild(wrap);
   }
@@ -811,7 +817,7 @@ function renderStart(){
   const r=$("startRow"), s=S.sessao;
   if(s){
     r.innerHTML=`<span>Treino iniciado às <b>${hm(s.inicio)}</b> · Ficha ${s.ficha}</span><button class="link" id="cancelStart">Cancelar início</button>`;
-    $("cancelStart").onclick=()=>{ if(confirm("Cancelar o início deste treino?")){ S.sessao=null; save(); renderStart(); } };
+    $("cancelStart").onclick=()=>{ if(confirm("Cancelar o início deste treino?")){ S.sessao=null; pararDescanso(); save(); renderStart(); } };
   }else{
     r.innerHTML=`<span class="muted">Chegou na academia?</span><button class="btn dark" id="startBtn">Iniciar treino</button>`;
     $("startBtn").onclick=iniciarTreino;
@@ -937,7 +943,7 @@ $("ciForm").addEventListener("submit",e=>{
     if(!($("ciSemHora").checked && !$("ciSemHoraLbl").hidden)){ ci.inicio=S.sessao.inicio; ci.fim=Date.now(); ci.duracao=Math.round((ci.fim-ci.inicio)/60000); }
     S.sessao=null;
   }
-  S.checkins.push(ci);
+  S.checkins.push(ci); pararDescanso();
   S.done[ciF]={}; S.reps[ciF]={}; if(S.dor) S.dor[ciF]={}; S.ficha=ciF==="A"?"B":"A"; save(); $("dlg").close(); toast("Check-in salvo");
   if(S.v<2 && cicloCount()>=CICLO_MAX){
     migrar(); atualizar45(); save(); renderTreino(); renderStart(); window.scrollTo(0,0);
@@ -1217,7 +1223,8 @@ function alarme(){
   return vib;
 }
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.t));
-$("stop").onclick=()=>{ clearInterval(tInt); tInt=null; pararVibracao(); cancelarPush(); telaAcesa(precisaTela()); $("clock").textContent="0:00"; $("clock").className="clock"; $("tlabel").textContent="Descanso"; };
+function pararDescanso(){ clearInterval(tInt); tInt=null; pararVibracao(); cancelarPush(); telaAcesa(precisaTela()); $("clock").textContent="0:00"; $("clock").className="clock"; $("tlabel").textContent="Descanso"; }
+$("stop").onclick=pararDescanso;
 
 // ================= AVISOS COM O APP FECHADO (Web Push) =================
 // O servidor (pasta api/) só recebe o endereço de notificação deste aparelho, a meta semanal e as DATAS dos
