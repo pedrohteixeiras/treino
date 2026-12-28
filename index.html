@@ -89,6 +89,7 @@ h2.sec{font:800 24px/1.2 Archivo,sans-serif;font-stretch:115%;margin:26px 4px 10
 .set input.ok{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 input.err{border-color:var(--bad)!important;color:var(--bad)!important;background:transparent!important}
 .load small.aviso{color:var(--bad)}
+.load small.lado:empty{display:none}
 .alerta{margin-top:12px;padding:11px 14px;border-radius:var(--r-md);font-size:14px;font-weight:600;line-height:1.4}
 .alerta.up{background:#3DF08A;color:#06210F;font-size:16px}
 .alerta.up b{display:block;font-size:20px;font-weight:800;line-height:1.2;margin-bottom:4px}
@@ -402,7 +403,7 @@ const DICA = {
   roscascott:"Axila encostada no apoio · desça até quase estender o cotovelo, devagar · suba sem tirar o braço do apoio · pode alternar os braços",
   supincmaq:"Assento com as alças na altura do alto do peito · costas e cabeça no encosto · não suba os ombros · desça controlando · rest-pause na última série",
   abdremador:"Deitado, braços acima da cabeça · suba o tronco e traga os joelhos ao peito ao mesmo tempo · volte devagar sem encostar tudo no chão",
-  supinobarra:"Anote o peso de cada lado, sem a barra · use as travas de segurança · escápulas juntas no banco · desça a barra até o meio do peito · deixe 1–2 reps na reserva",
+  supinobarra:"Anote o total de anilhas, sem a barra · use as travas de segurança · escápulas juntas no banco · desça a barra até o meio do peito · deixe 1–2 reps na reserva",
   crucinv:"Peito apoiado no banco inclinado · braços quase estendidos · abra os braços para os lados até a linha do ombro · aperte as escápulas",
   mesaflex:"Joelho alinhado ao eixo da máquina · quadril colado no banco · flexione até o máximo · volte devagar até alongar",
   pantuni:"Uma perna por vez, halter do mesmo lado · segure no apoio com a outra mão · desça até alongar bem · pause embaixo · suba o máximo",
@@ -433,11 +434,10 @@ const TIPO = {legpress:"anilha",smith:"anilha",supincbarra:"anilha",stiffbarra:"
   stiff:"halter",supinoreto:"halter",roscadireta:"halter",desenvhalt:"halter",ponte:"halter",lateral:"halter",pantstep:"halter",
   inversa:"halter",supinoinc:"halter",remada:"halter",frontal:"halter",sumo:"halter",encolh:"halter",franceshalt:"halter",roscainc:"halter",roscascott:"halter",remadacurv:"halter",supincmaq:"pino",terrahalt:"halter",lateralsent:"halter",martelo:"halter",supinobarra:"anilha",crucinv:"halter",mesaflex:"pino",pantuni:"halter",pullover:"halter",concentrada:"halter",lateralpolia:"pino",goblet:"halter",pantleg:"anilha",remadamaq:"pino",voador:"pino",
   puxneutra:"pino",tribarra:"pino",abdutora:"pino",flexora:"pino",facepull:"pino",frances:"pino",hipthrust:"pino",puxada:"pino",desenv:"pino",tricorda:"pino"};
-// exercícios em que o Pedro anota o peso de CADA LADO (nos outros de anilha, o total)
-const POR_LADO = {supinobarra:true};
+// padrão (28/12/2026): em TODO exercício de anilha anota-se o total, sem a barra; o app mostra quanto vai de cada lado
+const porLado = (id,v) => { const n=num(v); return TIPO[id]==="anilha" && n ? `${(Math.round(n*50)/100).toString().replace(".",",")} kg de cada lado` : ""; };
 function proxima(id,v){
   const t=TIPO[id];
-  if(POR_LADO[id]) return `${kg(v+2)} kg de cada lado`;
   if(t==="anilha") return `${kg(v+4)} kg (+2 kg de cada lado)`;
   if(t==="halter"){ const nx=HALTERES.find(x=>x>v); return nx?`${kg(nx)} kg (próximo halter)`:"o próximo halter disponível"; }
   return "o próximo peso da máquina";
@@ -496,7 +496,7 @@ const KEY = "treinoAB.v1";
 const hoje = () => { const d=new Date(); return iso(d); };
 function iso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function parse(s){ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
-function fresh(){ return {v:5,ficha:"A",done:{A:{},B:{}},reps:{A:{},B:{}},loads:Object.assign({},SUGESTAO_C2),checkins:[],meta:3,ciclo:{n:1,inicio:hoje()},ciclos:[],avisos:{},sessao:null,notas:{}}; }
+function fresh(){ return {v:6,ficha:"A",done:{A:{},B:{}},reps:{A:{},B:{}},loads:Object.assign({},SUGESTAO_C2),checkins:[],meta:3,ciclo:{n:1,inicio:hoje()},ciclos:[],avisos:{},sessao:null,notas:{}}; }
 // Passagem para o Ciclo 2 (fichas novas). Não apaga nenhum check-in, carga ou anotação antiga.
 function migrar(){
   if(S.v>=2) return;
@@ -532,6 +532,19 @@ function atualizar45(){
   });
   S.v=5;
 }
+// versão 5 -> 6: supino reto com barra era anotado por lado; passa para o total de anilhas (combinado em 28/12/2026).
+// O valor original de cada treino fica em c.corrigido.
+function atualizar56(){
+  if(S.v!==5) return;
+  const n=x=>{ const y=parseFloat(String(x).replace(",",".")); return isFinite(y)?y:null; }; // num() ainda não existe quando o app abre
+  S.checkins.forEach(c=>{
+    const v=c.cargas?n(c.cargas.supinobarra):null; if(v===null) return;
+    (c.corrigido=Array.isArray(c.corrigido)?c.corrigido:[]).push({campo:"cargas.supinobarra",de:c.cargas.supinobarra,para:v*2,em:hoje(),motivo:"convertido para o total"});
+    c.cargas.supinobarra=v*2;
+  });
+  const l=n(S.loads.supinobarra); if(l!==null) S.loads.supinobarra=String(l*2);
+  S.v=6;
+}
 // quem já tinha passado para o T2 na versão anterior: só completa o que falta
 function atualizar23(){
   if(S.v!==2) return;
@@ -545,7 +558,7 @@ function atualizarTudo(){
   FICHAS = fichasDoCiclo();
   atualizar23(); atualizar34();
   if(S.v<2 && S.checkins.filter(c=>c.ciclo===S.ciclo.n).length>=CICLO_MAX) migrar();
-  atualizar45();
+  atualizar45(); atualizar56();
   if(S.v>=2 && S.ciclo.n===2 && S.checkins.filter(c=>c.ciclo===2).length>=CICLO_MAX) passarParaT3();
   completarCampos();
 }
@@ -662,8 +675,8 @@ function exBlock(id,s,r,n,i,j){
    ${S.v>=2&&TEC[id]?`<div class="dica tec">${TEC_TXT[TEC[id]]}</div>`:""}
    <div class="alertbox"></div>
    <div class="row"><div class="sets"></div>
-     <div class="load"><div><label style="display:flex;align-items:center;gap:6px"><input inputmode="decimal" aria-label="Carga em kg de ${esc(nome)}" placeholder="—" value="${esc(S.loads[id]??"")}"><span class="muted">${POR_LADO[id]?"kg/lado":"kg"}</span></label>
-     ${last!==null?`<small>último: ${kg(last)} ${POR_LADO[id]?"kg/lado":"kg"}</small>`:""}<small class="aviso" hidden>esse halter não existe</small></div></div></div>
+     <div class="load"><div><label style="display:flex;align-items:center;gap:6px"><input inputmode="decimal" aria-label="Carga em kg de ${esc(nome)}" placeholder="—" value="${esc(S.loads[id]??"")}"><span class="muted">kg</span></label>
+     ${last!==null?`<small>último: ${kg(last)} kg</small>`:""}<small class="lado"></small><small class="aviso" hidden>esse halter não existe</small></div></div></div>
    <details class="notes"><summary></summary><textarea rows="3" maxlength="500" aria-label="Anotações de ${esc(nome)}" placeholder="Ex.: banco no furo 4 · encosto a 45° · senti o joelho"></textarea></details>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn vbtn">Ver execução</button><button class="btn dorbtn" aria-pressed="false">Senti dor</button></div>`;
   const sets=d.querySelector(".sets"), F=S.ficha;
@@ -702,8 +715,9 @@ function exBlock(id,s,r,n,i,j){
   aj.addEventListener("input",()=>{ S.ajustes=S.ajustes||{}; const v=aj.value.trim(); if(v) S.ajustes[id]=v; else delete S.ajustes[id]; save(); });
   const inp=d.querySelector(".load input");
   const avisoHalter=d.querySelector(".load .aviso");
-  const paintHalter=()=>{ avisoHalter.hidden=!halterInexistente(id,inp.value); };
+  const paintHalter=()=>{ avisoHalter.hidden=!halterInexistente(id,inp.value); d.querySelector(".lado").textContent=cargaOk(inp.value)?porLado(id,inp.value):""; };
   paintHalter();
+  inp.addEventListener("input",paintHalter);
   inp.addEventListener("change",()=>{
     const v=inp.value.trim();
     if(v && !cargaOk(v)){ inp.classList.add("err"); toast(`Carga: número de 0 a ${CARGA_MAX} kg. Não foi salvo.`); return; }
@@ -946,7 +960,7 @@ $("ciForm").addEventListener("submit",e=>{
   S.checkins.push(ci); pararDescanso();
   S.done[ciF]={}; S.reps[ciF]={}; if(S.dor) S.dor[ciF]={}; S.ficha=ciF==="A"?"B":"A"; save(); $("dlg").close(); toast("Check-in salvo");
   if(S.v<2 && cicloCount()>=CICLO_MAX){
-    migrar(); atualizar45(); save(); renderTreino(); renderStart(); window.scrollTo(0,0);
+    migrar(); atualizar45(); atualizar56(); save(); renderTreino(); renderStart(); window.scrollTo(0,0);
     notificar("Treino 1 concluído!","As fichas do Treino 2 já estão liberadas.");
     alert("Treino 1 concluído!\nAs fichas do Treino 2 já estão liberadas, com as cargas sugeridas.");
     return;
@@ -1089,7 +1103,7 @@ function renderDetail(){
     <div class="stat"><span>Primeira carga</span><b>${kg(first)} kg</b></div>
     <div class="stat"><span>Evolução</span><b class="${cls}">${diff>0?"+":""}${kg(diff)} kg</b><span class="${cls}">${diff>0?"+":""}${kg(pct)}%</span></div></div>
     ${chart(h)}
-    <table class="tbl">${[...h].reverse().map(x=>`<tr><td><span class="tag tt">T${x.t}</span>${fmtD(x.date)} ${parse(x.date).getFullYear()}${Array.isArray(x.r)?`<span class="nt">${esc(x.r.map(v=>v??"–").join(" · "))} reps</span>`:""}${x.n?`<span class="nt">${esc(x.n)}</span>`:""}${x.dor?`<span class="nt dor">senti dor</span>`:""}${x.cor.map(z=>`<span class="nt">corrigido (era ${esc(z.de)})</span>`).join("")}</td><td style="vertical-align:top">${kg(x.v)} kg</td></tr>`).join("")}</table>`;
+    <table class="tbl">${[...h].reverse().map(x=>`<tr><td><span class="tag tt">T${x.t}</span>${fmtD(x.date)} ${parse(x.date).getFullYear()}${Array.isArray(x.r)?`<span class="nt">${esc(x.r.map(v=>v??"–").join(" · "))} reps</span>`:""}${x.n?`<span class="nt">${esc(x.n)}</span>`:""}${x.dor?`<span class="nt dor">senti dor</span>`:""}${x.cor.map(z=>`<span class="nt">${esc(z.motivo||"corrigido")} (era ${esc(z.de)})</span>`).join("")}</td><td style="vertical-align:top">${kg(x.v)} kg</td></tr>`).join("")}</table>`;
 }
 function chart(h){
   const W=340,H=180,L=34,R=14,T=12,B=26;
