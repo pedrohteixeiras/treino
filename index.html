@@ -402,7 +402,7 @@ const DICA = {
   roscascott:"Axila encostada no apoio · desça até quase estender o cotovelo, devagar · suba sem tirar o braço do apoio · pode alternar os braços",
   supincmaq:"Assento com as alças na altura do alto do peito · costas e cabeça no encosto · não suba os ombros · desça controlando · rest-pause na última série",
   abdremador:"Deitado, braços acima da cabeça · suba o tronco e traga os joelhos ao peito ao mesmo tempo · volte devagar sem encostar tudo no chão",
-  supinobarra:"Use as travas de segurança · escápulas juntas no banco · desça a barra até o meio do peito · deixe 1–2 reps na reserva",
+  supinobarra:"Anote o peso de cada lado, sem a barra · use as travas de segurança · escápulas juntas no banco · desça a barra até o meio do peito · deixe 1–2 reps na reserva",
   crucinv:"Peito apoiado no banco inclinado · braços quase estendidos · abra os braços para os lados até a linha do ombro · aperte as escápulas",
   mesaflex:"Joelho alinhado ao eixo da máquina · quadril colado no banco · flexione até o máximo · volte devagar até alongar",
   pantuni:"Uma perna por vez, halter do mesmo lado · segure no apoio com a outra mão · desça até alongar bem · pause embaixo · suba o máximo",
@@ -433,8 +433,11 @@ const TIPO = {legpress:"anilha",smith:"anilha",supincbarra:"anilha",stiffbarra:"
   stiff:"halter",supinoreto:"halter",roscadireta:"halter",desenvhalt:"halter",ponte:"halter",lateral:"halter",pantstep:"halter",
   inversa:"halter",supinoinc:"halter",remada:"halter",frontal:"halter",sumo:"halter",encolh:"halter",franceshalt:"halter",roscainc:"halter",roscascott:"halter",remadacurv:"halter",supincmaq:"pino",terrahalt:"halter",lateralsent:"halter",martelo:"halter",supinobarra:"anilha",crucinv:"halter",mesaflex:"pino",pantuni:"halter",pullover:"halter",concentrada:"halter",lateralpolia:"pino",goblet:"halter",pantleg:"anilha",remadamaq:"pino",voador:"pino",
   puxneutra:"pino",tribarra:"pino",abdutora:"pino",flexora:"pino",facepull:"pino",frances:"pino",hipthrust:"pino",puxada:"pino",desenv:"pino",tricorda:"pino"};
+// exercícios em que o Pedro anota o peso de CADA LADO (nos outros de anilha, o total)
+const POR_LADO = {supinobarra:true};
 function proxima(id,v){
   const t=TIPO[id];
+  if(POR_LADO[id]) return `${kg(v+2)} kg de cada lado`;
   if(t==="anilha") return `${kg(v+4)} kg (+2 kg de cada lado)`;
   if(t==="halter"){ const nx=HALTERES.find(x=>x>v); return nx?`${kg(nx)} kg (próximo halter)`:"o próximo halter disponível"; }
   return "o próximo peso da máquina";
@@ -659,8 +662,8 @@ function exBlock(id,s,r,n,i,j){
    ${S.v>=2&&TEC[id]?`<div class="dica tec">${TEC_TXT[TEC[id]]}</div>`:""}
    <div class="alertbox"></div>
    <div class="row"><div class="sets"></div>
-     <div class="load"><div><label style="display:flex;align-items:center;gap:6px"><input inputmode="decimal" aria-label="Carga em kg de ${esc(nome)}" placeholder="—" value="${esc(S.loads[id]??"")}"><span class="muted">kg</span></label>
-     ${last!==null?`<small>último: ${kg(last)} kg</small>`:""}<small class="aviso" hidden>esse halter não existe</small></div></div></div>
+     <div class="load"><div><label style="display:flex;align-items:center;gap:6px"><input inputmode="decimal" aria-label="Carga em kg de ${esc(nome)}" placeholder="—" value="${esc(S.loads[id]??"")}"><span class="muted">${POR_LADO[id]?"kg/lado":"kg"}</span></label>
+     ${last!==null?`<small>último: ${kg(last)} ${POR_LADO[id]?"kg/lado":"kg"}</small>`:""}<small class="aviso" hidden>esse halter não existe</small></div></div></div>
    <details class="notes"><summary></summary><textarea rows="3" maxlength="500" aria-label="Anotações de ${esc(nome)}" placeholder="Ex.: banco no furo 4 · encosto a 45° · senti o joelho"></textarea></details>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn vbtn">Ver execução</button><button class="btn dorbtn" aria-pressed="false">Senti dor</button></div>`;
   const sets=d.querySelector(".sets"), F=S.ficha;
